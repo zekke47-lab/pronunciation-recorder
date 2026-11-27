@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발음 녹음기</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1b1d24">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Malgun Gothic", system-ui, sans-serif; background: #1b1d24; color: #e8e8ea;
+    display: flex; justify-content: center; padding: 28px 16px; }
+  .wrap { width: 100%; max-width: 520px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #9a9ba3; font-size: 13px; margin-bottom: 20px; }
+  .rec { width: 100%; padding: 22px; font-size: 20px; font-weight: 700; border: 0; border-radius: 14px; cursor: pointer;
+    background: #3b4a7a; color: #fff; }
+  .rec.on { background: #c0392b; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { filter: brightness(1.25); } }
+  .meter { height: 8px; background: #2a2d38; border-radius: 4px; margin: 10px 0 4px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: #1ed0e8; transition: width .05s; }
+  .state { font-size: 13px; color: #ffd27a; min-height: 18px; }
+  .box { background: #242733; border-radius: 12px; padding: 14px 16px; margin-top: 16px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row label { font-size: 14px; flex: none; width: 92px; }
+  .row input[type=range] { flex: 1; accent-color: #1ed0e8; }
+  .row .v { width: 42px; text-align: right; font-size: 13px; color: #9a9ba3; }
+  .hint { font-size: 12px; color: #9a9ba3; margin-top: 6px; line-height: 1.5; }
+  .list { margin-top: 10px; }
+  .item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #2f3340; font-size: 14px; }
+  .item:first-child { border-top: 0; }
+  .item .t { flex: 1; color: #cfd0d6; }
+  .item.cur .t { color: #fff; font-weight: 700; }
+  button.s { background: #34384a; color: #e8e8ea; border: 0; border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+  button.s:hover { background: #454a60; }
+  .keys { font-size: 12px; color: #9a9ba3; margin-top: 18px; line-height: 1.8; }
+  kbd { background: #34384a; border-radius: 4px; padding: 1px 6px; font-family: inherit; }
+  .wave { position: relative; height: 120px; background: #1b1d24; border-radius: 8px; margin-top: 10px; cursor: pointer; }
+  .wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wtime { display: flex; justify-content: space-between; font-size: 12px; color: #9a9ba3; margin-top: 4px; }
+  .tr { margin-top: 12px; font-size: 18px; line-height: 1.9; color: #f2f2f5; min-height: 24px; }
+  .tr .w { cursor: pointer; border-radius: 4px; padding: 1px 2px; }
+  .tr .w:hover { background: #34384a; }
+  .tr .w.now { background: #1ed0e8; color: #111; }
+  .tr .w.low { box-shadow: inset 0 -3px 0 #ff9f43; }
+  .tr .w.vlow { box-shadow: inset 0 -3px 0 #ff5e57; }
+  .tr-note { font-size: 12px; color: #9a9ba3; }
+  .keyrow { display: flex; gap: 8px; margin-top: 8px; }
+  .keyrow input { flex: 1; background: #1b1d24; color: #e8e8ea; border: 1px solid #3a3f52; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+  .empty { color: #6f7280; font-size: 13px; padding: 6px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>발음 녹음기</h1>
+  <div class="sub">녹음은 파일로 저장되지 않습니다. 창을 닫으면 모두 사라집니다.</div>
+  <div id="inst" style="display:none;margin-bottom:14px"><button class="s" id="instBtn" style="padding:10px 14px;font-size:14px">앱으로 설치</button> <span class="hint">이 창(미리보기)에서는 마이크를 쓸 수 없어서, 앱으로 설치한 뒤 써야 합니다.</span></div>
+
+  <button class="rec" id="rec">● 녹음 시작 (R)</button>
+  <div class="meter"><i id="lvl"></i></div>
+  <div class="state" id="state">마이크 준비 전 — 녹음 시작을 누르면 마이크 사용을 허용해 주세요.</div>
+
+  <div class="box" id="wbox" style="display:none">
+    <div style="font-size:14px;font-weight:700">음파 <span class="hint" style="font-weight:400">— 원하는 곳을 클릭하면 거기서부터 재생합니다</span></div>
+    <div class="wave" id="wave"><canvas id="wc"></canvas></div>
+    <div class="wtime"><span id="wpos">0.0초</span><span id="wlen">0.0초</span></div>
+    <div class="row" style="margin-top:10px">
+      <button class="s" id="trBtn">받아 적기 (T)</button>
+      <span class="tr-note" id="trState"></span>
+    </div>
+    <div class="tr" id="tr"></div>
+    <div class="tr-note" id="trLegend" style="display:none;margin-top:4px">단어를 누르면 그 단어부터 재생합니다. 밑줄: <span style="color:#ff9f43">주황</span> = 알아듣기 조금 애매했던 단어, <span style="color:#ff5e57">빨강</span> = 알아듣기 많이 애매했던 단어</div>
+  </div>
+
+  <div class="box">
+    <div class="row">
+      <label>재생 음량</label>
+      <input type="range" id="vol" min="0" max="100" value="40">
+      <span class="v" id="volv">40%</span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label><input type="checkbox" id="auto" checked> 자동 재생</label>
+      <span class="hint" style="margin:0">녹음을 멈추면 바로 들려줍니다.</span>
+    </div>
+    <div class="hint">녹음마다 소리 크기를 자동으로 같은 수준에 맞춘 뒤, 위 음량으로 재생합니다. 음량은 한 번 맞추면 다음에 열어도 그대로입니다.</div>
+  </div>
+
+  <div class="box">
+    <div style="font-size:14px;font-weight:700">받아 적기 설정 (일레븐랩스)</div>
+    <div class="keyrow"><input type="password" id="key" placeholder="일레븐랩스 API 키를 붙여 넣으세요" autocomplete="off"><button class="s" id="keySave">저장</button></div>
+    <div class="row" style="margin-top:8px">
+      <label style="width:auto"><input type="checkbox" id="autoTr"> 녹음이 끝나면 자동으로 받아 적기</label>
+    </div>
+    <div class="hint" id="keyState">키는 이 컴퓨터의 크롬 안에만 저장됩니다.</div>
+  </div>
+
+  <div class="box">
+    <div style="font-size:14px;font-weight:700">최근 녹음 (최대 5개)</div>
+    <div class="list" id="list"><div class="empty">아직 녹음이 없습니다.</div></div>
+  </div>
+
+  <div class="keys">
+    <kbd>R</kbd> 새 녹음 시작 / 멈춤 &nbsp; <kbd>Space</kbd> 재생 / 일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 다시 듣기<br><kbd>←</kbd> <kbd>→</kbd> 1초 뒤로 / 앞으로 &nbsp; <kbd>Esc</kbd> 재생 멈춤 &nbsp; <kbd>T</kbd> 받아 적기
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const TARGET_PEAK = 0.6;   // 녹음마다 맞출 최대 소리 크기 (0~1)
+  const MAX_ITEMS = 5;
+  let ctx = null, stream = null, recorder = null, chunks = [], recording = false;
+  let analyser = null, meterRaf = 0, playing = null, startedAt = 0;
+  const items = []; // { buf, gain, len, when }
+  let curIdx = -1;
+
+  // 재생 음량: 저장해 두고 다음에 열 때 그대로 씁니다.
+  const vol = $('vol');
+  try { const v = localStorage.getItem('rec_vol'); if (v !== null) vol.value = v; } catch (e) {}
+  try { const a = localStorage.getItem('rec_auto'); if (a !== null) $('auto').checked = a === '1'; } catch (e) {}
+  const showVol = () => { $('volv').textContent = vol.value + '%'; };
+  showVol();
+  vol.addEventListener('input', () => {
+    showVol();
+    try { localStorage.setItem('rec_vol', vol.value); } catch (e) {}
+    if (playing) playing.g.gain.value = playing.norm * vol.value / 100;
+  });
+  $('auto').addEventListener('change', (e) => { try { localStorage.setItem('rec_auto', e.target.checked ? '1' : '0'); } catch (x) {} });
+
+  const setState = (t) => { $('state').textContent = t; };
+
+  async function ensureMic() {
+    if (stream) return true;
+    try {
+      // 브라우저의 자동 음량 조절은 꺼서, 녹음 중 소리가 들쭉날쭉 커졌다 작아졌다 하지 않게 합니다.
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false } });
+    } catch (e) {
+      setState('마이크를 쓸 수 없습니다. 주소창 왼쪽 자물쇠 아이콘에서 마이크를 허용해 주세요.');
+      return false;
+    }
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(stream);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    src.connect(analyser);
+    return true;
+  }
+
+  function meter() {
+    const d = new Float32Array(analyser.fftSize);
+    const step = () => {
+      analyser.getFloatTimeDomainData(d);
+      let p = 0; for (const x of d) p = Math.max(p, Math.abs(x));
+      $('lvl').style.width = Math.min(100, p * 140) + '%';
+      if (recording) {
+        const s = Math.floor((performance.now() - startedAt) / 1000);
+        setState(`녹음 중… ${s}초 (R로 멈춤)`);
+        meterRaf = requestAnimationFrame(step);
+      } else $('lvl').style.width = '0';
+    };
+    meterRaf = requestAnimationFrame(step);
+  }
+
+  async function startRec() {
+    stopPlay();
+    if (!(await ensureMic())) return;
+    if (ctx.state === 'suspended') await ctx.resume();
+    chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = finishRec;
+    recorder.start();
+    recording = true; startedAt = performance.now();
+    $('rec').classList.add('on'); $('rec').textContent = '■ 녹음 멈춤 (R)';
+    meter();
+  }
+
+  function stopRec() {
+    if (!recording) return;
+    recording = false;
+    cancelAnimationFrame(meterRaf);
+    $('lvl').style.width = '0';
+    $('rec').classList.remove('on'); $('rec').textContent = '● 녹음 시작 (R)';
+    recorder.stop();
+  }
+
+  async function finishRec() {
+    try {
+      const blob = new Blob(chunks, { type: recorder.mimeType });
+      const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+      // 녹음에서 가장 큰 소리를 찾아, 그 크기가 TARGET_PEAK가 되도록 맞춥니다(너무 크면 줄이고, 작으면 키움).
+      let peak = 0;
+      for (let c = 0; c < buf.numberOfChannels; c++) {
+        const d = buf.getChannelData(c);
+        for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
+      }
+      const norm = peak > 0.001 ? Math.min(8, TARGET_PEAK / peak) : 1;
+      items.unshift({ buf, norm, len: buf.duration, when: new Date(), blob, words: null, text: null });
+      if (items.length > MAX_ITEMS) items.length = MAX_ITEMS;
+      curIdx = 0; lastPos = 0;
+      renderList(); drawWave();
+      setState(`녹음 완료 (${buf.duration.toFixed(1)}초)` + ($('auto').checked ? ' — 재생 중' : ' — Space로 듣기'));
+      if ($('auto').checked) play(0);
+      if ($('autoTr').checked && apiKey) transcribe(0);
+    } catch (e) {
+      setState('녹음을 처리하지 못했습니다. 다시 녹음해 주세요.');
+    }
+  }
+
+  function play(i, offset) {
+    const it = items[i];
+    if (!it) return;
+    offset = Math.max(0, Math.min(it.len - 0.05, offset || 0));
+    stopPlay();
+    if (ctx.state === 'suspended') ctx.resume();
+    const s = ctx.createBufferSource();
+    const g = ctx.createGain();
+    g.gain.value = it.norm * vol.value / 100;
+    s.buffer = it.buf;
+    s.connect(g).connect(ctx.destination);
+    s.onended = () => { if (playing && playing.s === s) { playing = null; lastPos = 0; renderList(); drawWave(); } };
+    s.start(0, offset);
+    playing = { s, g, norm: it.norm, i, t0: ctx.currentTime - offset };
+    curIdx = i;
+    renderList();
+    tick();
+  }
+  // 지금 재생 위치(초). 재생 중이 아니면 마지막으로 멈춘 위치.
+  let lastPos = 0;
+  const posNow = () => playing ? Math.min(items[playing.i].len, ctx.currentTime - playing.t0) : lastPos;
+
+  // ---------- 음파 ----------
+  const wc = $('wc'), wave = $('wave');
+  let peaks = null, peaksFor = null;
+  function buildPeaks(it, n) {
+    const b = it.buf, d = b.getChannelData(0), step = Math.max(1, Math.floor(d.length / n)), out = new Float32Array(n);
+    for (let k = 0; k < n; k++) {
+      let m = 0; const a = k * step, z = Math.min(d.length, a + step);
+      for (let j = a; j < z; j++) { const v = Math.abs(d[j]); if (v > m) m = v; }
+      out[k] = Math.min(1, m * it.norm / TARGET_PEAK);
+    }
+    return out;
+  }
+  function drawWave() {
+    const it = items[curIdx];
+    $('wbox').style.display = it ? 'block' : 'none';
+    if (!it) return;
+    const dpr = window.devicePixelRatio || 1, W = wave.clientWidth, H = wave.clientHeight;
+    if (wc.width !== Math.round(W * dpr) || wc.height !== Math.round(H * dpr)) { wc.width = Math.round(W * dpr); wc.height = Math.round(H * dpr); peaksFor = null; }
+    const n = Math.max(50, Math.floor(W / 3));
+    if (peaksFor !== it || !peaks || peaks.length !== n) { peaks = buildPeaks(it, n); peaksFor = it; }
+    const g = wc.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const pos = posNow(), px = it.len ? pos / it.len * W : 0, mid = H / 2;
+    for (let k = 0; k < n; k++) {
+      const x = k * W / n, h = Math.max(1, peaks[k] * (H / 2 - 6));
+      g.fillStyle = x < px ? '#1ed0e8' : '#4a5068';
+      g.fillRect(x, mid - h, Math.max(1, W / n - 1), h * 2);
+    }
+    if (playing || lastPos > 0) { g.fillStyle = '#ffcc33'; g.fillRect(Math.min(W - 2, px), 0, 2, H); }
+    $('wpos').textContent = pos.toFixed(1) + '초';
+    highlightWord(pos);
+    $('wlen').textContent = it.len.toFixed(1) + '초';
+  }
+  let tickRaf = 0;
+  function tick() {
+    cancelAnimationFrame(tickRaf);
+    const step = () => { drawWave(); if (playing) tickRaf = requestAnimationFrame(step); };
+    step();
+  }
+  wave.addEventListener('click', (e) => {
+    const it = items[curIdx]; if (!it) return;
+    const r = wave.getBoundingClientRect();
+    play(curIdx, (e.clientX - r.left) / r.width * it.len);
+  });
+  new ResizeObserver(() => drawWave()).observe(wave);
+  function stopPlay() {
+    if (playing) {
+      lastPos = posNow();
+      const p = playing; playing = null;
+      try { p.s.stop(); } catch (e) {}
+      renderList(); drawWave();
+    }
+  }
+
+  // 필요할 때만 파일로 저장 (WAV)
+  function saveWav(i) {
+    const it = items[i]; if (!it) return;
+    const b = it.buf, ch = b.numberOfChannels, sr = b.sampleRate, n = b.length;
+    const out = new DataView(new ArrayBuffer(44 + n * 2));
+    const ws = (o, s) => { for (let k = 0; k < s.length; k++) out.setUint8(o + k, s.charCodeAt(k)); };
+    ws(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+    out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+    out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+    ws(36, 'data'); out.setUint32(40, n * 2, true);
+    const data = []; for (let c = 0; c < ch; c++) data.push(b.getChannelData(c));
+    for (let k = 0; k < n; k++) {
+      let v = 0; for (let c = 0; c < ch; c++) v += data[c][k]; v = Math.max(-1, Math.min(1, v / ch * it.norm));
+      out.setInt16(44 + k * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+    }
+    const blob = new Blob([out], { type: 'audio/wav' });
+    const d = it.when, p = (x) => String(x).padStart(2, '0');
+    const filename = `발음녹음_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.wav`;
+    if (downloads) { downloads.save({ filename, data: blob }).catch(() => setState('파일 저장이 취소되었거나 실패했습니다.')); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  function renderList() {
+    const L = $('list');
+    if (!items.length) { L.innerHTML = '<div class="empty">아직 녹음이 없습니다.</div>'; return; }
+    L.innerHTML = '';
+    items.forEach((it, i) => {
+      const p = (x) => String(x).padStart(2, '0');
+      const row = document.createElement('div');
+      row.className = 'item' + (i === curIdx ? ' cur' : '');
+      const t = document.createElement('span'); t.className = 't';
+      t.textContent = `${i === 0 ? '방금 ' : ''}${p(it.when.getHours())}:${p(it.when.getMinutes())}:${p(it.when.getSeconds())} · ${it.len.toFixed(1)}초`;
+      const pb = document.createElement('button'); pb.className = 's';
+      const isPlaying = playing && playing.i === i;
+      pb.textContent = isPlaying ? '■ 멈춤' : '▶ 듣기';
+      pb.onclick = () => { if (isPlaying) return stopPlay(); if (i !== curIdx) lastPos = 0; play(i, lastPos); };
+      const sb = document.createElement('button'); sb.className = 's'; sb.textContent = '파일로 저장';
+      sb.title = '이 녹음만 WAV 파일로 내려받습니다';
+      sb.onclick = () => saveWav(i);
+      row.append(t, pb, sb);
+      L.appendChild(row);
+    });
+  }
+
+  // ---------- 받아 적기 (일레븐랩스 Scribe) ----------
+  let apiKey = '';
+  try { apiKey = localStorage.getItem('xi_key') || ''; } catch (e) {}
+  if (apiKey && /^[0-9a-f]{40,}$/i.test(apiKey)) { apiKey = 'sk_' + apiKey; try { localStorage.setItem('xi_key', apiKey); } catch (e) {} }
+  try { $('autoTr').checked = localStorage.getItem('rec_autotr') === '1'; } catch (e) {}
+  const showKeyState = () => { $('keyState').textContent = apiKey ? `키가 저장되어 있습니다: ${apiKey.slice(0, 3)}…${apiKey.slice(-4)} (이 컴퓨터의 크롬 안에만 저장)` : '키를 넣어야 받아 적기를 쓸 수 있습니다. 키는 이 컴퓨터의 크롬 안에만 저장됩니다.'; };
+  if (apiKey) $('key').value = apiKey;
+  showKeyState();
+  // 붙여 넣기만 해도 바로 저장합니다(저장 단추를 안 눌러도 됨).
+  $('key').addEventListener('input', () => $('keySave').onclick());
+  $('keySave').onclick = () => {
+    apiKey = $('key').value.trim().replace(/\s+/g, '');
+    // 일레븐랩스 키는 sk_로 시작합니다. 복사할 때 앞부분이 빠졌으면 붙여 줍니다.
+    if (apiKey && /^[0-9a-f]{40,}$/i.test(apiKey)) apiKey = 'sk_' + apiKey;
+    try { apiKey ? localStorage.setItem('xi_key', apiKey) : localStorage.removeItem('xi_key'); } catch (e) {}
+    showKeyState();
+  };
+  $('autoTr').addEventListener('change', (e) => { try { localStorage.setItem('rec_autotr', e.target.checked ? '1' : '0'); } catch (x) {} });
+
+  let trBusy = false;
+  async function transcribe(i) {
+    const it = items[i];
+    if (!it) return;
+    if (!apiKey) { $('trState').textContent = '먼저 아래 받아 적기 설정에 API 키를 넣어 주세요.'; return; }
+    if (trBusy) return;
+    trBusy = true;
+    $('trState').textContent = '받아 적는 중…';
+    try {
+      const fd = new FormData();
+      fd.append('model_id', 'scribe_v3');
+      fd.append('language_code', 'en');
+      fd.append('tag_audio_events', 'false');
+      fd.append('timestamps_granularity', 'word');
+      fd.append('file', it.blob, 'recording.webm');
+      const r = await fetch('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': apiKey }, body: fd });
+      if (!r.ok) {
+        const tail = apiKey.length > 8 ? `${apiKey.slice(0, 3)}…${apiKey.slice(-4)}` : '(너무 짧음)';
+        const msg = r.status === 401 ? `API 키가 맞지 않습니다. 지금 저장된 키: ${tail} (일레븐랩스 키는 sk_로 시작합니다)`
+          : r.status === 402 || r.status === 429 ? '일레븐랩스 사용량(크레딧)이 부족하거나 요청이 너무 많습니다.'
+          : `받아 적기 실패 (오류 ${r.status}): ${await r.text().then((t) => { try { const d = JSON.parse(t).detail; return (d && (d.message || d.msg || (Array.isArray(d) && d.map((x) => x.msg).join(', ')) || JSON.stringify(d))) || t; } catch (e) { return t; } }).catch(() => '')}`.slice(0, 300);
+        throw new Error(msg);
+      }
+      const j = await r.json();
+      it.text = j.text || '';
+      it.words = (j.words || []).filter((w) => w.type === 'word');
+      $('trState').textContent = it.words.length ? '' : '알아들은 말이 없습니다.';
+    } catch (e) {
+      $('trState').textContent = e.message && !/Failed to fetch/i.test(e.message) ? e.message : '일레븐랩스에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
+    } finally {
+      trBusy = false;
+      if (items.indexOf(it) === curIdx) renderTranscript();
+    }
+  }
+  let trFor = null, wordEls = [];
+  function renderTranscript() {
+    const it = items[curIdx];
+    const box = $('tr');
+    trFor = it;
+    box.textContent = ''; wordEls = [];
+    $('trLegend').style.display = it && it.words && it.words.length ? 'block' : 'none';
+    if (!it || !it.words) return;
+    it.words.forEach((w) => {
+      const sp = document.createElement('span');
+      sp.className = 'w';
+      // logprob: 알아들은 확신의 정도. 0에 가까울수록 확실, 음수가 클수록 애매.
+      const p = Math.exp(w.logprob ?? 0);
+      if (p < 0.5) sp.classList.add('vlow'); else if (p < 0.8) sp.classList.add('low');
+      sp.textContent = w.text;
+      sp.title = `${w.start.toFixed(1)}초 · 확신 ${Math.round(p * 100)}%`;
+      sp.onclick = () => play(curIdx, Math.max(0, w.start - 0.05));
+      box.appendChild(sp);
+      box.appendChild(document.createTextNode(' '));
+      wordEls.push({ el: sp, w });
+    });
+  }
+  function highlightWord(pos) {
+    const it = items[curIdx];
+    if (trFor !== it) renderTranscript();
+    for (const { el, w } of wordEls) el.classList.toggle('now', !!playing && pos >= w.start && pos < w.end + 0.05);
+  }
+  $('trBtn').onclick = () => transcribe(curIdx);
+
+  $('rec').addEventListener('click', () => recording ? stopRec() : startRec());
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+    if (e.code === 'KeyR' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); recording ? stopRec() : startRec(); }
+    else if (e.code === 'KeyT' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) transcribe(curIdx); }
+    else if (e.code === 'Space') {
+      // 재생 / 일시정지: 멈춘 자리부터 이어서 재생합니다. 녹음 중에는 쓰지 않습니다.
+      e.preventDefault();
+      if (recording || !items.length) return;
+      if (playing) stopPlay(); else play(curIdx >= 0 ? curIdx : 0, lastPos);
+    }
+    else if (e.code === 'Enter') { e.preventDefault(); if (!recording) play(curIdx >= 0 ? curIdx : 0, 0); }
+    else if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !recording && items[curIdx] && e.target.type !== 'range') {
+      e.preventDefault();
+      const to = posNow() + (e.code === 'ArrowRight' ? 1 : -1);
+      if (playing) play(curIdx, to); else { lastPos = Math.max(0, Math.min(items[curIdx].len, to)); drawWave(); }
+    }
+    else if (e.code === 'Escape') stopPlay();
+  });
+  // 버튼에 포커스가 남아 Space가 버튼 클릭으로 두 번 눌리지 않게 합니다.
+  document.addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); }, true);
+
+  // Claude 안에서 열렸을 때: 파일 저장 기능, 앱 설치 단추, 앱 아이콘
+  let downloads = null;
+  if (window.claude && window.claude.use) {
+    window.claude.use('downloads').then((d) => { downloads = d; }).catch(() => {});
+    window.claude.use('desktop').then(async (desk) => {
+      if (!desk) return;
+      if (desk.app) {
+        const c = document.createElement('canvas'); c.width = c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#3b4a7a'; g.beginPath(); g.roundRect(0, 0, 256, 256, 56); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.roundRect(98, 44, 60, 108, 30); g.fill();
+        g.strokeStyle = '#fff'; g.lineWidth = 14; g.lineCap = 'round';
+        g.beginPath(); g.arc(128, 110, 58, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+        g.beginPath(); g.moveTo(128, 170); g.lineTo(128, 204); g.moveTo(98, 208); g.lineTo(158, 208); g.stroke();
+        desk.app.dock.setIcon(c.toDataURL('image/png')).catch(() => {});
+        desk.window.setOptions({ width: 600, height: 760 }).catch(() => {});
+        return;
+      }
+      if ((await desk.install.state()) === 'available') {
+        $('inst').style.display = 'block';
+        $('instBtn').onclick = () => desk.install.request().catch(() => {});
+      }
+    }).catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
