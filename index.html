@@ -97,6 +97,16 @@
         <div class="weak" id="paWeak"></div>
       </div>
     </div>
+
+    <div class="pa">
+      <div style="font-size:14px;font-weight:700">IELTS 채점 (Claude)</div>
+      <div class="keyrow"><input type="text" id="ieQ" placeholder="받은 질문 (선택, 예: Describe a place you like to visit)" autocomplete="off"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="s" id="ieBtn">IELTS 채점 (I)</button>
+        <span class="tr-note" id="ieState"></span>
+      </div>
+      <div class="hint">받아 적은 답변과 발음 점수를 담아 Claude 새 채팅을 엽니다. 채팅창에 내용이 채워져 있으면 엔터만 누르세요. 비어 있으면 Ctrl+V로 붙여 넣으면 됩니다(같은 내용이 복사돼 있습니다).</div>
+    </div>
   </div>
 
   <div class="box">
@@ -128,6 +138,10 @@
     <div class="row" style="margin-top:8px">
       <label style="width:auto"><input type="checkbox" id="autoPa"> 녹음이 끝나면 자동으로 발음 평가</label>
     </div>
+    <div class="row" style="margin-top:8px">
+      <label style="width:auto"><input type="checkbox" id="useRef" checked> 받아 적기(T)를 했으면 그 자막을 기준으로 평가</label>
+    </div>
+    <div class="hint">켜 두면, 일레븐랩스가 문맥으로 적어 준 단어(예: thank)와 내 소리를 비교해서, tank처럼 잘못 낸 소리도 잡아냅니다. 자막에 내가 말하지 않은 단어가 섞이면 그 단어는 '빠뜨림'으로 나올 수 있습니다.</div>
     <div class="hint" id="azState">키는 이 컴퓨터의 크롬 안에만 저장됩니다. 무료 등급은 한 달에 5시간까지 쓸 수 있습니다.</div>
   </div>
 
@@ -137,7 +151,7 @@
   </div>
 
   <div class="keys">
-    <kbd>R</kbd> 새 녹음 시작 / 멈춤 &nbsp; <kbd>Space</kbd> 재생 / 일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 다시 듣기<br><kbd>←</kbd> <kbd>→</kbd> 1초 뒤로 / 앞으로 &nbsp; <kbd>Esc</kbd> 재생 멈춤 &nbsp; <kbd>T</kbd> 받아 적기 &nbsp; <kbd>P</kbd> 발음 평가
+    <kbd>R</kbd> 새 녹음 시작 / 멈춤 &nbsp; <kbd>Space</kbd> 재생 / 일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 다시 듣기<br><kbd>←</kbd> <kbd>→</kbd> 1초 뒤로 / 앞으로 &nbsp; <kbd>Esc</kbd> 재생 멈춤 &nbsp; <kbd>T</kbd> 받아 적기 &nbsp; <kbd>P</kbd> 발음 평가 &nbsp; <kbd>I</kbd> IELTS 채점
   </div>
 </div>
 
@@ -474,6 +488,8 @@
   $('azKey').addEventListener('input', () => $('azSave').onclick());
   $('azRegion').addEventListener('change', () => $('azSave').onclick());
   $('autoPa').addEventListener('change', (e) => { try { localStorage.setItem('rec_autopa', e.target.checked ? '1' : '0'); } catch (x) {} });
+  try { const u = localStorage.getItem('rec_useref'); if (u !== null) $('useRef').checked = u === '1'; } catch (e) {}
+  $('useRef').addEventListener('change', (e) => { try { localStorage.setItem('rec_useref', e.target.checked ? '1' : '0'); } catch (x) {} });
 
   // Azure 공식 SDK는 처음 쓸 때 한 번만 불러옵니다.
   let sdkP = null;
@@ -516,8 +532,10 @@
       const sc = S.SpeechConfig.fromSubscription(azKey, azRegion);
       sc.speechRecognitionLanguage = 'en-US';
       const rec = new S.SpeechRecognizer(sc, S.AudioConfig.fromStreamInput(push));
-      // 대본 없이 평가: 말한 내용을 먼저 알아듣고, 그 단어들의 발음을 채점합니다.
-      const pc = new S.PronunciationAssessmentConfig('', S.PronunciationAssessmentGradingSystem.HundredMark, S.PronunciationAssessmentGranularity.Phoneme, false);
+      // 일레븐랩스 자막이 있으면 그 자막을 기준 문장으로 삼아 소리를 비교하고,
+      // 없으면 대본 없이 평가합니다(말한 내용을 먼저 알아듣고, 그 단어들의 발음을 채점).
+      const ref = $('useRef').checked && it.text ? it.text.replace(/\s+/g, ' ').trim() : '';
+      const pc = new S.PronunciationAssessmentConfig(ref, S.PronunciationAssessmentGradingSystem.HundredMark, S.PronunciationAssessmentGranularity.Phoneme, !!ref);
       pc.enableProsodyAssessment = true;
       pc.phonemeAlphabet = 'IPA';
       pc.applyTo(rec);
@@ -542,9 +560,10 @@
       });
       // 단어(시작·끝 초, 점수, 약한 소리)와 전체 점수를 모읍니다. Azure의 시간 단위는 100나노초입니다.
       const words = [], T = 1e7;
-      let durSum = 0, flu = 0, pro = 0, proDur = 0, acc = 0, pron = 0;
+      let durSum = 0, flu = 0, pro = 0, proDur = 0, acc = 0, pron = 0, comp = 0, compDur = 0;
       for (const g of segs) {
         const p = g.PronunciationAssessment || {};
+        if (ref && p.CompletenessScore != null) { comp += p.CompletenessScore; compDur += 1; }
         const ws = (g.Words || []).filter((w) => !w.PronunciationAssessment || w.PronunciationAssessment.ErrorType !== 'Insertion');
         const d = ws.reduce((a, w) => a + (w.Duration || 0), 0) || 1;
         durSum += d; flu += (p.FluencyScore || 0) * d; acc += (p.AccuracyScore || 0) * d; pron += (p.PronScore || 0) * d;
@@ -552,14 +571,15 @@
         for (const w of ws) {
           const wp = w.PronunciationAssessment || {};
           const ph = (w.Phonemes || []).map((x) => ({ p: x.Phoneme, s: (x.PronunciationAssessment || {}).AccuracyScore })).filter((x) => x.p && x.s != null);
-          words.push({ text: w.Word, start: (w.Offset || 0) / T, end: ((w.Offset || 0) + (w.Duration || 0)) / T, score: wp.AccuracyScore ?? 100, err: wp.ErrorType || 'None', ph });
+          const om = wp.ErrorType === 'Omission';
+          words.push({ text: w.Word, start: om || w.Offset == null ? null : w.Offset / T, end: om || w.Offset == null ? null : (w.Offset + (w.Duration || 0)) / T, score: om ? 0 : (wp.AccuracyScore ?? 100), err: wp.ErrorType || 'None', ph });
         }
       }
       it.pa = segs.length ? {
-        words,
-        acc: acc / durSum, flu: flu / durSum, pron: pron / durSum, pro: proDur ? pro / proDur : null,
+        words, ref: !!ref,
+        acc: acc / durSum, flu: flu / durSum, pron: pron / durSum, pro: proDur ? pro / proDur : null, comp: compDur ? comp / compDur : null,
       } : { words: [], empty: true };
-      $('paState').textContent = segs.length ? '' : '알아들은 영어 말이 없습니다.';
+      $('paState').textContent = !segs.length ? '알아들은 영어 말이 없습니다.' : ref ? '일레븐랩스 자막 기준으로 평가했습니다.' : '대본 없이 평가했습니다. (T로 받아 적은 뒤 P를 누르면 자막 기준으로 평가합니다)';
     } catch (e) {
       $('paState').textContent = e.message || '발음 평가에 실패했습니다.';
     } finally {
@@ -578,15 +598,15 @@
     $('paOut').style.display = r && !r.empty ? 'block' : 'none';
     if (!r || r.empty) return;
     const box = (label, v) => v == null ? '' : `<div class="sc"><b class="${cls(v)}">${Math.round(v)}</b><span>${label}</span></div>`;
-    $('paScores').innerHTML = box('종합', r.pron) + box('정확도', r.acc) + box('유창성', r.flu) + box('운율', r.pro) + `<div class="sc"><b>${r.words.length}</b><span>단어 수</span></div>`;
-    const tr = $('paTr'); tr.textContent = '';
+    $('paScores').innerHTML = box('종합', r.pron) + box('정확도', r.acc) + box('유창성', r.flu) + box('운율', r.pro) + (r.comp != null ? box('완성도', r.comp) : `<div class="sc"><b>${r.words.length}</b><span>단어 수</span></div>`);    const tr = $('paTr'); tr.textContent = '';
     r.words.forEach((w) => {
       const sp = document.createElement('span');
       sp.className = 'w' + (w.score < 60 ? ' bad' : w.score < 80 ? ' mid' : '');
       sp.textContent = w.text;
       const weakPh = w.ph.filter((x) => x.s < 60).map((x) => `/${x.p}/ ${Math.round(x.s)}점`).join(', ');
       sp.title = `${Math.round(w.score)}점` + (w.err !== 'None' && errKo[w.err] ? ` · ${errKo[w.err]}` : '') + (weakPh ? `\n약한 소리: ${weakPh}` : '');
-      sp.onclick = () => play(curIdx, Math.max(0, w.start - 0.05));
+      if (w.start == null) sp.style.textDecoration = 'line-through';
+      else sp.onclick = () => play(curIdx, Math.max(0, w.start - 0.05));
       tr.appendChild(sp); tr.appendChild(document.createTextNode(' '));
       paEls.push({ el: sp, w });
     });
@@ -599,7 +619,7 @@
       const worst = w.ph.slice().sort((a, b) => a.s - b.s)[0];
       d.innerHTML = `<b class="${cls(w.score)}">${Math.round(w.score)}점</b> `;
       d.appendChild(document.createTextNode(`${w.text}` + (worst && worst.s < 80 ? ` — 가장 약한 소리 /${worst.p}/ ${Math.round(worst.s)}점` : '') + (w.err !== 'None' && errKo[w.err] ? ` · ${errKo[w.err]}` : '')));
-      d.onclick = () => play(curIdx, Math.max(0, w.start - 0.05));
+      if (w.start != null) d.onclick = () => play(curIdx, Math.max(0, w.start - 0.05));
       wk.appendChild(d);
     });
   }
@@ -610,12 +630,58 @@
   }
   $('paBtn').onclick = () => assess(curIdx);
 
+  // ---------- IELTS 채점 (Claude 새 채팅으로 보내기) ----------
+  function ieltsPrompt(it) {
+    const r = it.pa && !it.pa.empty ? it.pa : null;
+    const text = it.text || (r ? r.words.filter((w) => w.start != null).map((w) => w.text).join(' ') : '');
+    if (!text) return null;
+    const nWords = text.split(/\s+/).filter(Boolean).length;
+    const wpm = Math.round(nWords / (it.len / 60));
+    const q = $('ieQ').value.trim();
+    let pa = '없음 (발음 평가를 하지 않음)';
+    if (r) {
+      const f = (v) => v == null ? '-' : Math.round(v);
+      const low = r.words.filter((w) => w.score < 80).sort((a, b) => a.score - b.score).slice(0, 10)
+        .map((w) => { const worst = w.ph.slice().sort((a, b) => a.s - b.s)[0]; return `${w.text} ${Math.round(w.score)}점` + (worst && worst.s < 80 ? ` (약한 소리 /${worst.p}/ ${Math.round(worst.s)}점)` : '') + (w.err !== 'None' ? ` [${w.err}]` : ''); });
+      pa = `종합 ${f(r.pron)}, 정확도 ${f(r.acc)}, 유창성 ${f(r.flu)}, 운율 ${f(r.pro)}` + (r.comp != null ? `, 완성도 ${f(r.comp)}` : '') + ` / 100점 만점 (${r.ref ? '받아 적은 자막 기준' : '대본 없는'} 평가)\n점수 낮은 단어: ${low.join(', ') || '없음'}`;
+    }
+    return `IELTS 스피킹 연습 답변을 채점해 주세요.
+
+[시험 질문] ${q || '(적지 않음 — 답변 내용으로 질문을 짐작해서 채점)'}
+[답변 길이] ${it.len.toFixed(0)}초, 약 ${nWords}단어, 분당 약 ${wpm}단어
+[받아 적은 답변 — 음성 인식 결과라 실제 말과 조금 다를 수 있음]
+${text}
+
+[Azure 기계 발음 점수 — IELTS 밴드가 아님, 발음 판단의 참고용]
+${pa}
+
+채점 방법:
+1. IELTS 공식 채점 기준 네 가지(Fluency and Coherence, Lexical Resource, Grammatical Range and Accuracy, Pronunciation)마다 예상 밴드를 0.5 단위로 매기고, 마지막에 전체 예상 밴드를 적어 주세요. 발음은 위 기계 점수와 받아 적은 글을 참고한 추정이라고 밝혀 주세요.
+2. 기준마다 그렇게 매긴 이유를 제 답변 속 문장을 그대로 인용해서 설명해 주세요.
+3. 틀린 문법과 어색한 표현을 표로 정리해 주세요: 제가 한 말 / 고친 문장 / 이유.
+4. 밴드를 0.5~1점 올리려면 이 답변에서 무엇을 바꾸면 되는지 가장 효과 큰 것 세 가지만 알려 주세요.
+5. 같은 질문에 대한 밴드 7 수준 모범 답변을 제 답변 길이와 비슷하게 하나 써 주세요.
+설명은 한국어 존댓말로, 영어 초보자도 이해하게 쉽게 써 주세요.`;
+  }
+  async function ielts(i) {
+    const it = items[i];
+    if (!it) return;
+    const p = ieltsPrompt(it);
+    if (!p) { $('ieState').textContent = '먼저 받아 적기(T)나 발음 평가(P)를 해 주세요.'; return; }
+    try { await navigator.clipboard.writeText(p); } catch (e) {}
+    window.open('https://claude.ai/new?q=' + encodeURIComponent(p), '_blank');
+    $('ieState').textContent = 'Claude 새 채팅을 열었습니다. 내용이 비어 있으면 Ctrl+V로 붙여 넣으세요.';
+  }
+  $('ieBtn').onclick = () => ielts(curIdx);
+  $('ieQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ielts(curIdx); } });
+
   $('rec').addEventListener('click', () => recording ? stopRec() : startRec());
   document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
     if (e.code === 'KeyR' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); recording ? stopRec() : startRec(); }
     else if (e.code === 'KeyT' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) transcribe(curIdx); }
     else if (e.code === 'KeyP' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) assess(curIdx); }
+    else if (e.code === 'KeyI' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) ielts(curIdx); }
     else if (e.code === 'Space') {
       // 재생 / 일시정지: 멈춘 자리부터 이어서 재생합니다. 녹음 중에는 쓰지 않습니다.
       e.preventDefault();
