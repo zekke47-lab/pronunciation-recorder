@@ -62,6 +62,14 @@
   .weak { margin-top: 10px; font-size: 13px; line-height: 1.8; color: #cfd0d6; }
   .weak .ww { cursor: pointer; }
   .weak .ww:hover { text-decoration: underline; }
+  .prep { background: #242733; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+  .prep-top { display: flex; align-items: center; gap: 12px; }
+  .clock { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 92px; }
+  .clock.run { color: #1ed0e8; }
+  .clock.last { color: #ff9f43; }
+  .clock.done { color: #2ecc71; }
+  .prep textarea { width: 100%; min-height: 96px; margin-top: 10px; resize: vertical; background: #1b1d24; color: #e8e8ea;
+    border: 1px solid #3a3f52; border-radius: 8px; padding: 8px 10px; font-size: 15px; line-height: 1.6; font-family: inherit; }
 </style>
 </head>
 <body>
@@ -69,6 +77,23 @@
   <h1>발음 녹음기</h1>
   <div class="sub">녹음은 파일로 저장되지 않습니다. 창을 닫으면 모두 사라집니다.</div>
   <div id="inst" style="display:none;margin-bottom:14px"><button class="s" id="instBtn" style="padding:10px 14px;font-size:14px">앱으로 설치</button> <span class="hint">이 창(미리보기)에서는 마이크를 쓸 수 없어서, 앱으로 설치한 뒤 써야 합니다.</span></div>
+
+  <div class="prep">
+    <div style="font-size:14px;font-weight:700">Part 2 준비 타이머</div>
+    <div class="prep-top" style="margin-top:8px">
+      <span class="clock" id="clock">1:00</span>
+      <button class="s" id="prepBtn" style="padding:8px 12px">▶ 준비 시작 (S)</button>
+      <button class="s" id="prepReset">처음으로</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label style="width:auto"><input type="checkbox" id="prepAuto" checked> 1분이 끝나면 알림음 뒤 자동으로 녹음 시작</label>
+    </div>
+    <textarea id="memo" placeholder="준비 메모 — 큐카드 줄마다 떠오른 단어를 적어 두세요"></textarea>
+    <div class="row" style="margin-top:6px">
+      <button class="s" id="memoClear">메모 지우기</button>
+      <span class="hint" style="margin:0">메모는 지울 때까지 남아 있습니다.</span>
+    </div>
+  </div>
 
   <button class="rec" id="rec">● 녹음 시작 (R)</button>
   <div class="meter"><i id="lvl"></i></div>
@@ -99,13 +124,13 @@
     </div>
 
     <div class="pa">
-      <div style="font-size:14px;font-weight:700">IELTS 채점 (Claude)</div>
+      <div style="font-size:14px;font-weight:700">IELTS 연습 기록 복사</div>
       <div class="keyrow"><input type="text" id="ieQ" placeholder="받은 질문 (선택, 예: Describe a place you like to visit)" autocomplete="off"></div>
       <div class="row" style="margin-top:8px">
-        <button class="s" id="ieBtn">IELTS 채점 (I)</button>
+        <button class="s" id="ieBtn">기록 복사 (I)</button>
         <span class="tr-note" id="ieState"></span>
       </div>
-      <div class="hint">받아 적은 답변과 발음 점수를 담아 Claude 새 채팅을 엽니다. 채팅창에 내용이 채워져 있으면 엔터만 누르세요. 비어 있으면 Ctrl+V로 붙여 넣으면 됩니다(같은 내용이 복사돼 있습니다).</div>
+      <div class="hint">말한 시간, 받아 적은 답변, 발음 점수만 복사합니다. 진행 중인 'IELTS 스피킹' 프로젝트 대화에 Ctrl+V로 붙여 넣으세요.</div>
     </div>
   </div>
 
@@ -151,7 +176,7 @@
   </div>
 
   <div class="keys">
-    <kbd>R</kbd> 새 녹음 시작 / 멈춤 &nbsp; <kbd>Space</kbd> 재생 / 일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 다시 듣기<br><kbd>←</kbd> <kbd>→</kbd> 1초 뒤로 / 앞으로 &nbsp; <kbd>Esc</kbd> 재생 멈춤 &nbsp; <kbd>T</kbd> 받아 적기 &nbsp; <kbd>P</kbd> 발음 평가 &nbsp; <kbd>I</kbd> IELTS 채점
+    <kbd>R</kbd> 새 녹음 시작 / 멈춤 &nbsp; <kbd>Space</kbd> 재생 / 일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 다시 듣기<br><kbd>←</kbd> <kbd>→</kbd> 1초 뒤로 / 앞으로 &nbsp; <kbd>Esc</kbd> 재생 멈춤 &nbsp; <kbd>T</kbd> 받아 적기 &nbsp; <kbd>P</kbd> 발음 평가 &nbsp; <kbd>I</kbd> IELTS 기록 복사 &nbsp; <kbd>S</kbd> 준비 타이머 시작 / 멈춤
   </div>
 </div>
 
@@ -645,40 +670,81 @@
         .map((w) => { const worst = w.ph.slice().sort((a, b) => a.s - b.s)[0]; return `${w.text} ${Math.round(w.score)}점` + (worst && worst.s < 80 ? ` (약한 소리 /${worst.p}/ ${Math.round(worst.s)}점)` : '') + (w.err !== 'None' ? ` [${w.err}]` : ''); });
       pa = `종합 ${f(r.pron)}, 정확도 ${f(r.acc)}, 유창성 ${f(r.flu)}, 운율 ${f(r.pro)}` + (r.comp != null ? `, 완성도 ${f(r.comp)}` : '') + ` / 100점 만점 (${r.ref ? '받아 적은 자막 기준' : '대본 없는'} 평가)\n점수 낮은 단어: ${low.join(', ') || '없음'}`;
     }
-    return `IELTS 스피킹 연습 답변을 채점해 주세요.
-
-[시험 질문] ${q || '(적지 않음 — 답변 내용으로 질문을 짐작해서 채점)'}
-[답변 길이] ${it.len.toFixed(0)}초, 약 ${nWords}단어, 분당 약 ${wpm}단어
+    return `[발음 녹음기 기록]
+[질문] ${q || '(적지 않음)'}
+[말한 시간] ${it.len.toFixed(1)}초, 약 ${nWords}단어, 분당 약 ${wpm}단어
 [받아 적은 답변 — 음성 인식 결과라 실제 말과 조금 다를 수 있음]
 ${text}
 
-[Azure 기계 발음 점수 — IELTS 밴드가 아님, 발음 판단의 참고용]
-${pa}
-
-채점 방법:
-1. IELTS 공식 채점 기준 네 가지(Fluency and Coherence, Lexical Resource, Grammatical Range and Accuracy, Pronunciation)마다 예상 밴드를 0.5 단위로 매기고, 마지막에 전체 예상 밴드를 적어 주세요. 발음은 위 기계 점수와 받아 적은 글을 참고한 추정이라고 밝혀 주세요.
-2. 기준마다 그렇게 매긴 이유를 제 답변 속 문장을 그대로 인용해서 설명해 주세요.
-3. 틀린 문법과 어색한 표현을 표로 정리해 주세요: 제가 한 말 / 고친 문장 / 이유.
-4. 밴드를 0.5~1점 올리려면 이 답변에서 무엇을 바꾸면 되는지 가장 효과 큰 것 세 가지만 알려 주세요.
-5. 같은 질문에 대한 밴드 7 수준 모범 답변을 제 답변 길이와 비슷하게 하나 써 주세요.
-설명은 한국어 존댓말로, 영어 초보자도 이해하게 쉽게 써 주세요.`;
+[Azure 기계 발음 점수 — IELTS 밴드가 아님, 참고용]
+${pa}`;
   }
   async function ielts(i) {
     const it = items[i];
     if (!it) return;
     const p = ieltsPrompt(it);
     if (!p) { $('ieState').textContent = '먼저 받아 적기(T)나 발음 평가(P)를 해 주세요.'; return; }
-    try { await navigator.clipboard.writeText(p); } catch (e) {}
-    window.open('https://claude.ai/new?q=' + encodeURIComponent(p), '_blank');
-    $('ieState').textContent = 'Claude 새 채팅을 열었습니다. 내용이 비어 있으면 Ctrl+V로 붙여 넣으세요.';
+    try { await navigator.clipboard.writeText(p); $('ieState').textContent = '복사했습니다. IELTS 스피킹 대화에 Ctrl+V로 붙여 넣으세요.'; }
+    catch (e) { $('ieState').textContent = '복사하지 못했습니다. 창을 한 번 클릭한 뒤 다시 눌러 주세요.'; }
   }
+
+  // ---------- Part 2 준비 타이머 (1분) ----------
+  const PREP = 60;
+  let prepLeft = PREP, prepTimer = 0, prepEnd = 0;
+  try { const a = localStorage.getItem('prep_auto'); if (a !== null) $('prepAuto').checked = a === '1'; } catch (e) {}
+  $('prepAuto').addEventListener('change', (e) => { try { localStorage.setItem('prep_auto', e.target.checked ? '1' : '0'); } catch (x) {} });
+  try { $('memo').value = localStorage.getItem('prep_memo') || ''; } catch (e) {}
+  $('memo').addEventListener('input', () => { try { localStorage.setItem('prep_memo', $('memo').value); } catch (e) {} });
+  $('memoClear').onclick = () => { $('memo').value = ''; try { localStorage.removeItem('prep_memo'); } catch (e) {} };
+  function showClock(cls) {
+    const s = Math.max(0, Math.ceil(prepLeft));
+    $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    $('clock').className = 'clock' + (cls ? ' ' + cls : '');
+  }
+  function beep() {
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      [0, 0.25].forEach((d) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 880; g.gain.value = 0.15 * vol.value / 40;
+        o.connect(g).connect(ctx.destination);
+        o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.15);
+      });
+    } catch (e) {}
+  }
+  function prepStop() { clearInterval(prepTimer); prepTimer = 0; $('prepBtn').textContent = prepLeft < PREP ? '▶ 이어서 (S)' : '▶ 준비 시작 (S)'; }
+  function prepStart() {
+    if (recording) return;
+    if (prepLeft <= 0) prepLeft = PREP;
+    // 알림음과 녹음에 쓸 소리 장치를 버튼을 누를 때 미리 깨워 둡니다.
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    prepEnd = performance.now() + prepLeft * 1000;
+    $('prepBtn').textContent = '■ 멈춤 (S)';
+    $('memo').focus();
+    prepTimer = setInterval(() => {
+      prepLeft = (prepEnd - performance.now()) / 1000;
+      if (prepLeft > 0) { showClock(prepLeft <= 10 ? 'last' : 'run'); return; }
+      prepLeft = 0; prepStop(); showClock('done');
+      $('prepBtn').textContent = '▶ 준비 시작 (S)';
+      beep();
+      if ($('prepAuto').checked) setTimeout(() => { if (!recording) { $('memo').blur(); startRec(); } }, 600);
+    }, 100);
+    showClock('run');
+  }
+  $('prepBtn').onclick = () => prepTimer ? prepStop() : prepStart();
+  $('prepReset').onclick = () => { prepStop(); prepLeft = PREP; showClock(); $('prepBtn').textContent = '▶ 준비 시작 (S)'; };
+  showClock();
   $('ieBtn').onclick = () => ielts(curIdx);
   $('ieQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ielts(curIdx); } });
 
   $('rec').addEventListener('click', () => recording ? stopRec() : startRec());
   document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'TEXTAREA') return;
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
-    if (e.code === 'KeyR' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); recording ? stopRec() : startRec(); }
+    if (e.code === 'KeyS' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) (prepTimer ? prepStop() : prepStart()); }
+    else if (e.code === 'KeyR' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); recording ? stopRec() : startRec(); }
     else if (e.code === 'KeyT' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) transcribe(curIdx); }
     else if (e.code === 'KeyP' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) assess(curIdx); }
     else if (e.code === 'KeyI' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) ielts(curIdx); }
