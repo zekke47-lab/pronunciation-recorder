@@ -62,6 +62,15 @@
   .weak { margin-top: 10px; font-size: 13px; line-height: 1.8; color: #cfd0d6; }
   .weak .ww { cursor: pointer; }
   .weak .ww:hover { text-decoration: underline; }
+  .pbar { position: relative; height: 10px; background: #2a2d38; border-radius: 5px; margin-top: 8px; display: none; }
+  .pbar i { display: block; height: 100%; width: 0; border-radius: 5px; background: #ff9f43; }
+  .pbar i.ok { background: #2ecc71; } .pbar i.over { background: #ff5e57; }
+  .pbar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #e8e8ea; }
+  .plab { position: relative; height: 16px; font-size: 11px; color: #9a9ba3; display: none; }
+  .plab span { position: absolute; transform: translateX(-50%); }
+  .anal { margin-top: 10px; font-size: 13px; line-height: 1.8; color: #cfd0d6; }
+  .anal .ww { cursor: pointer; }
+  .anal .ww:hover { text-decoration: underline; }
   .prep { background: #242733; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
   .prep-top { display: flex; align-items: center; gap: 12px; }
   .clock { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 92px; }
@@ -97,6 +106,8 @@
 
   <button class="rec" id="rec">● 녹음 시작 (R)</button>
   <div class="meter"><i id="lvl"></i></div>
+  <div class="pbar" id="pbar"><i id="pfill"></i><b style="left:60%"></b><b style="left:80%"></b></div>
+  <div class="plab" id="plab"><span style="left:60%">1분 30초</span><span style="left:80%">2분</span></div>
   <div class="state" id="state">마이크 준비 전 — 녹음 시작을 누르면 마이크 사용을 허용해 주세요.</div>
 
   <div class="box" id="wbox" style="display:none">
@@ -109,6 +120,7 @@
     </div>
     <div class="tr" id="tr"></div>
     <div class="tr-note" id="trLegend" style="display:none;margin-top:4px">단어를 누르면 그 단어부터 재생합니다. 밑줄: <span style="color:#ff9f43">주황</span> = 알아듣기 조금 애매했던 단어, <span style="color:#ff5e57">빨강</span> = 알아듣기 많이 애매했던 단어</div>
+    <div class="anal" id="anal"></div>
 
     <div class="pa">
       <div class="row">
@@ -230,7 +242,13 @@
       $('lvl').style.width = Math.min(100, p * 140) + '%';
       if (recording) {
         const s = Math.floor((performance.now() - startedAt) / 1000);
-        setState(`녹음 중… ${s}초 (R로 멈춤)`);
+        const mm = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        const note = s < 90 ? `1분 30초까지 ${90 - s}초` : s < 120 ? `2분까지 ${120 - s}초` : '2분이 지났습니다';
+        setState(`녹음 중… ${mm} · ${note} (R로 멈춤)`);
+        // 막대 전체 = 2분 30초. 1분 30초 전 주황, 2분까지 초록, 넘으면 빨강.
+        const f = $('pfill');
+        f.style.width = Math.min(100, s / 150 * 100) + '%';
+        f.className = s < 90 ? '' : s < 120 ? 'ok' : 'over';
         meterRaf = requestAnimationFrame(step);
       } else $('lvl').style.width = '0';
     };
@@ -247,6 +265,8 @@
     recorder.onstop = finishRec;
     recorder.start();
     recording = true; startedAt = performance.now();
+    $('pbar').style.display = 'block'; $('plab').style.display = 'block';
+    $('pfill').style.width = '0'; $('pfill').className = '';
     $('rec').classList.add('on'); $('rec').textContent = '■ 녹음 멈춤 (R)';
     meter();
   }
@@ -484,6 +504,49 @@
       box.appendChild(document.createTextNode(' '));
       wordEls.push({ el: sp, w });
     });
+    renderAnal(it);
+  }
+
+  // ---------- 다시 시작한 곳 · 2초 넘게 멈춘 곳 (받아 적은 단어의 시간으로 계산) ----------
+  const PAUSE = 2.0;
+  function analyze(it) {
+    const ws = (it && it.words) || [];
+    const norm = ws.map((w) => w.text.toLowerCase().replace(/[^a-z0-9']/g, ''));
+    // 바로 앞에서 말한 1~4단어를 그대로 다시 말한 곳 (예: "I, I" / "I get, I get")
+    const restarts = [];
+    for (let i = 0; i < norm.length; ) {
+      let hit = 0;
+      for (let k = 4; k >= 1; k--) {
+        if (i + 2 * k > norm.length) continue;
+        let same = true;
+        for (let j = 0; j < k; j++) if (!norm[i + j] || norm[i + j] !== norm[i + k + j]) { same = false; break; }
+        if (same) { hit = k; break; }
+      }
+      if (hit) {
+        restarts.push({ text: ws.slice(i, i + 2 * hit).map((w) => w.text).join(' '), start: ws[i].start });
+        i += hit;
+      } else i++;
+    }
+    const pauses = [];
+    for (let i = 1; i < ws.length; i++) {
+      const gap = ws[i].start - ws[i - 1].end;
+      if (gap >= PAUSE) pauses.push({ at: ws[i - 1].end, len: gap, before: ws[i - 1].text, after: ws[i].text });
+    }
+    return { restarts, pauses };
+  }
+  function renderAnal(it) {
+    const box = $('anal'); box.textContent = '';
+    if (!it || !it.words || !it.words.length) return;
+    const { restarts, pauses } = analyze(it);
+    const head = (t) => { const h = document.createElement('div'); h.style.fontWeight = '700'; h.textContent = t; box.appendChild(h); };
+    const line = (t, at) => { const d = document.createElement('div'); d.className = 'ww'; d.textContent = t; d.onclick = () => play(curIdx, Math.max(0, at - 0.3)); box.appendChild(d); };
+    head(`다시 시작한 곳 ${restarts.length}번`);
+    restarts.forEach((r) => line(`${r.start.toFixed(1)}초 — "${r.text}"`, r.start));
+    head(`2초 넘게 멈춘 곳 ${pauses.length}번`);
+    pauses.forEach((p) => line(`${p.at.toFixed(1)}초 — ${p.len.toFixed(1)}초 멈춤 ("${p.before}" 뒤)`, p.at));
+    const n = document.createElement('div'); n.className = 'tr-note';
+    n.textContent = '같은 말이 바로 반복된 곳을 셉니다. 음성 인식이 틀렸거나 일부러 반복한 말도 함께 세질 수 있습니다. 줄을 누르면 그 부분부터 재생합니다.';
+    box.appendChild(n);
   }
   function highlightWord(pos) {
     const it = items[curIdx];
@@ -670,9 +733,17 @@
         .map((w) => { const worst = w.ph.slice().sort((a, b) => a.s - b.s)[0]; return `${w.text} ${Math.round(w.score)}점` + (worst && worst.s < 80 ? ` (약한 소리 /${worst.p}/ ${Math.round(worst.s)}점)` : '') + (w.err !== 'None' ? ` [${w.err}]` : ''); });
       pa = `종합 ${f(r.pron)}, 정확도 ${f(r.acc)}, 유창성 ${f(r.flu)}, 운율 ${f(r.pro)}` + (r.comp != null ? `, 완성도 ${f(r.comp)}` : '') + ` / 100점 만점 (${r.ref ? '받아 적은 자막 기준' : '대본 없는'} 평가)\n점수 낮은 단어: ${low.join(', ') || '없음'}`;
     }
+    let extra = '';
+    if (it.words && it.words.length) {
+      const { restarts, pauses } = analyze(it);
+      const ws = it.words;
+      extra = `\n[실제 말한 구간] 첫 단어 ${ws[0].start.toFixed(1)}초 ~ 마지막 단어 ${ws[ws.length - 1].end.toFixed(1)}초`
+        + `\n[다시 시작한 곳 — 같은 말 바로 반복, 인식 오류 포함 가능] ${restarts.length}번` + (restarts.length ? ': ' + restarts.map((r) => `${r.start.toFixed(1)}초 "${r.text}"`).join(' / ') : '')
+        + `\n[2초 넘게 멈춘 곳] ${pauses.length}번` + (pauses.length ? ': ' + pauses.map((p) => `${p.at.toFixed(1)}초 ${p.len.toFixed(1)}초 ("${p.before}" 뒤)`).join(' / ') : '');
+    }
     return `[발음 녹음기 기록]
 [질문] ${q || '(적지 않음)'}
-[말한 시간] ${it.len.toFixed(1)}초, 약 ${nWords}단어, 분당 약 ${wpm}단어
+[말한 시간] ${it.len.toFixed(1)}초, 약 ${nWords}단어, 분당 약 ${wpm}단어${extra}
 [받아 적은 답변 — 음성 인식 결과라 실제 말과 조금 다를 수 있음]
 ${text}
 
