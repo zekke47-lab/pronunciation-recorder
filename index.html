@@ -142,7 +142,7 @@
         <button class="s" id="ieBtn">기록 복사 (I)</button>
         <span class="tr-note" id="ieState"></span>
       </div>
-      <div class="hint">말한 시간, 받아 적은 답변, 발음 점수만 복사합니다. 진행 중인 'IELTS 스피킹' 프로젝트 대화에 Ctrl+V로 붙여 넣으세요.</div>
+      <div class="hint">질문, 말한 시간, 받아 적은 답변, 발음 점수를 복사합니다. 진행 중인 'IELTS' 프로젝트 대화에 Ctrl+V로 붙여 넣으세요.</div>
     </div>
   </div>
 
@@ -197,7 +197,7 @@
   const $ = (id) => document.getElementById(id);
   const TARGET_PEAK = 0.6;   // 녹음마다 맞출 최대 소리 크기 (0~1)
   const MAX_ITEMS = 5;
-  let ctx = null, stream = null, recorder = null, chunks = [], recording = false;
+  let ctx = null, stream = null, recorder = null, chunks = [], recording = false, beeped2m = false;
   let analyser = null, meterRaf = 0, playing = null, startedAt = 0;
   const items = []; // { buf, gain, len, when }
   let curIdx = -1;
@@ -249,6 +249,8 @@
         const f = $('pfill');
         f.style.width = Math.min(100, s / 150 * 100) + '%';
         f.className = s < 90 ? '' : s < 120 ? 'ok' : 'over';
+        // 실제 시험은 Part 2를 2분에서 끊으므로, 2분이 되는 순간 알림음을 한 번 울립니다.
+        if (s >= 120 && !beeped2m) { beeped2m = true; beep(); }
         meterRaf = requestAnimationFrame(step);
       } else $('lvl').style.width = '0';
     };
@@ -264,7 +266,7 @@
     recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     recorder.onstop = finishRec;
     recorder.start();
-    recording = true; startedAt = performance.now();
+    recording = true; startedAt = performance.now(); beeped2m = false;
     $('pbar').style.display = 'block'; $('plab').style.display = 'block';
     $('pfill').style.width = '0'; $('pfill').className = '';
     $('rec').classList.add('on'); $('rec').textContent = '■ 녹음 멈춤 (R)';
@@ -755,7 +757,8 @@ ${pa}`;
     if (!it) return;
     const p = ieltsPrompt(it);
     if (!p) { $('ieState').textContent = '먼저 받아 적기(T)나 발음 평가(P)를 해 주세요.'; return; }
-    try { await navigator.clipboard.writeText(p); $('ieState').textContent = '복사했습니다. IELTS 스피킹 대화에 Ctrl+V로 붙여 넣으세요.'; }
+    const noQ = !$('ieQ').value.trim();
+    try { await navigator.clipboard.writeText(p); $('ieState').textContent = noQ ? '복사했습니다. 질문 칸이 비어 있어서 질문 없이 복사됐습니다 — 질문을 적고 다시 누르면 함께 복사됩니다.' : '복사했습니다. IELTS 프로젝트 대화에 Ctrl+V로 붙여 넣으세요.'; }
     catch (e) { $('ieState').textContent = '복사하지 못했습니다. 창을 한 번 클릭한 뒤 다시 눌러 주세요.'; }
   }
 
