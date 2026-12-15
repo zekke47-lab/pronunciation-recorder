@@ -24,348 +24,271 @@
     --bad: #a13731;
     --shadow: 0 12px 30px -24px #6d573d80, 0 1px 2px #6d573d0a;
   }
-
   *, *::before, *::after { box-sizing: border-box; }
   body {
     margin: 0;
     min-height: 100vh;
     color: var(--ink);
     font: 15px/1.55 "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-    background-color: var(--page);
-    background-image: radial-gradient(circle at 1px 1px, #5c54321f .65px, transparent 1px),
-      linear-gradient(155deg, #f7f3e9, transparent 55%), linear-gradient(0deg, #e8deca, transparent);
-    background-size: 13px 13px, 100% 100%, 100% 100%;
+    background: var(--page) radial-gradient(circle at 1px 1px, #5c54321f .65px, transparent 1px) 0 0 / 13px 13px;
     word-break: keep-all;
     overflow-wrap: anywhere;
   }
+  .wrap { width: min(680px, calc(100% - 24px)); margin-inline: auto; padding: 12px 0 18px; display: grid; gap: 10px; }
 
-  .wrap { width: min(1040px, calc(100% - 48px)); margin-inline: auto; padding: 34px 0 24px; }
-  .masthead { display: flex; align-items: center; gap: 14px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid #d6ccba; }
-  .brand-mark {
-    display: grid;
-    flex: 0 0 46px;
-    height: 46px;
-    place-items: center;
-    border-radius: 14px;
-    background: var(--olive);
-    color: var(--surface);
-  }
-  .brand-mark i { width: 23px; height: 20px; position: relative; }
-  .brand-mark i::before, .brand-mark i::after {
-    content: "";
-    position: absolute;
-    inset: 50% auto auto 50%;
-    transform: translate(-50%, -50%);
-    background: currentColor;
-    border-radius: 2px;
-  }
-  .brand-mark i::before { width: 3px; height: 20px; box-shadow: -5px 0 currentColor, 5px 0 currentColor; }
-  .brand-mark i::after { width: 3px; height: 8px; box-shadow: -10px 0 currentColor, 10px 0 currentColor; }
-  h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.06em; line-height: 1.2; }
-  .sub { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+  /* 맨 위 줄 */
+  .top { display: flex; align-items: center; gap: 10px; }
+  .brand-mark { display: grid; flex: 0 0 34px; height: 34px; place-items: center; border-radius: 10px; background: var(--olive); color: var(--surface); }
+  .brand-mark i { width: 17px; height: 15px; position: relative; }
+  .brand-mark i::before, .brand-mark i::after { content: ""; position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); background: currentColor; border-radius: 2px; }
+  .brand-mark i::before { width: 2px; height: 15px; box-shadow: -4px 0 currentColor, 4px 0 currentColor; }
+  .brand-mark i::after { width: 2px; height: 6px; box-shadow: -8px 0 currentColor, 8px 0 currentColor; }
+  h1 { margin: 0; font-size: 19px; letter-spacing: -.05em; flex: 1; }
+  .autoinfo { font-size: 12px; color: var(--muted); }
 
-  .workspace, .settings-grid { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); align-items: start; gap: 16px; }
-  .stack { display: grid; min-width: 0; gap: 16px; }
-  .box, .prep, .record-panel {
-    min-width: 0;
-    padding: 17px 19px;
-    border: 1px solid var(--line);
-    border-radius: 17px;
-    background: var(--surface);
-    box-shadow: var(--shadow);
-  }
-  .panel-title { display: block; margin: 0 0 9px; font-size: 15px; font-weight: 700; letter-spacing: -.025em; }
-  .section-label { margin: 17px 0 6px; padding-top: 13px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 700; }
-  .record-panel { padding: 20px; background: linear-gradient(155deg, #fffdf6 40%, #f4efdf); }
-  .rec {
-    width: 100%;
-    min-height: 54px;
-    padding: 12px;
-    border: 0;
-    border-radius: 12px;
-    background: var(--olive);
-    color: #fff;
-    font: inherit;
-    font-size: 18px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .rec:hover { background: var(--olive-hover); }
-  .rec.on { background: var(--bad); animation: pulse 1.2s infinite; }
-  @keyframes pulse { 50% { filter: brightness(1.13); } }
-  .meter { height: 6px; background: #e2dccb; border-radius: 6px; margin: 11px 0 5px; overflow: hidden; }
-  .meter i { display: block; height: 100%; width: 0; background: #738253; transition: width .05s; }
-  .state { min-height: 18px; font-size: 12px; color: var(--muted); }
-  .auto-options { margin: 14px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); }
-  .auto-title { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
-  .toggle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 44px;
-    padding: 7px 10px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .toggle:has(input:checked) { background: var(--olive-soft); border-color: #a4ae92; color: var(--olive-hover); }
-  .toggle input {
-    flex: 0 0 34px;
-    appearance: none;
-    display: grid;
-    align-items: center;
-    width: 34px;
-    height: 20px;
-    margin: 0;
-    padding: 2px;
-    border: 1px solid #8b826d;
-    border-radius: 20px;
-    background: #f0ebdf;
-  }
-  .toggle input::before { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: #746c58; }
-  .toggle input:checked { background: var(--olive); border-color: var(--olive); }
-  .toggle input:checked::before { transform: translateX(14px); background: #fff; }
+  .card { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+  .card-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+  .card-title .grow { flex: 1; }
 
-  .row, .prep-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .row label { font-size: 13px; }
-  .check { display: inline-flex; gap: 6px; align-items: flex-start; }
-  input[type=checkbox], input[type=range] { accent-color: var(--olive); }
-  input[type=checkbox] { cursor: pointer; }
-  .check input { margin: .27em 0 0; flex: none; }
-  .row input[type=range] { flex: 1 1 70px; min-width: 0; }
-  .row .v { min-width: 35px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .hint, .tr-note, .empty { font-size: 12px; color: var(--muted); line-height: 1.55; }
-  .hint { margin-top: 6px; }
-  .list { margin-top: 5px; }
-  .item { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
-  .item:first-child { border-top: 0; }
-  .item .t { flex: 1; min-width: 100px; color: var(--muted); }
-  .item.cur .t { color: var(--olive); font-weight: 700; }
+  button { font: inherit; }
   button.s {
-    min-height: 34px;
-    padding: 5px 10px;
-    border: 1px solid #dcd3c0;
-    border-radius: 8px;
-    background: #f4efe2;
-    color: var(--ink);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
+    min-height: 32px; padding: 4px 10px;
+    border: 1px solid #dcd3c0; border-radius: 8px; background: #f4efe2; color: var(--ink);
+    font-size: 13px; font-weight: 600; cursor: pointer;
   }
   button.s:hover { background: #ebe4d3; }
-  button.s:disabled { opacity: .6; cursor: default; }
-  button:focus-visible, input:focus-visible, textarea:focus-visible {
-    outline: 2px solid #65764f;
-    outline-offset: 3px;
-  }
-  .keys { font-size: 12px; color: var(--muted); margin-top: 16px; line-height: 2.05; }
-  kbd { background: #f8f4ea; border: 1px solid #d9d0bf; border-radius: 4px; padding: 0 5px; font-family: inherit; }
-  .wave { position: relative; height: 120px; background: #262c24; border-radius: 10px; margin-top: 10px; cursor: pointer; }
+  button.s:disabled { opacity: .5; cursor: default; }
+  button.s.primary { background: var(--olive); border-color: var(--olive); color: #fff; }
+  button.s.primary:hover { background: var(--olive-hover); }
+  button.icon { min-width: 32px; padding: 4px 8px; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid #65764f; outline-offset: 2px; }
+
+  /* 질문 */
+  .qline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .qnum { font-size: 22px; font-weight: 800; color: var(--olive); font-variant-numeric: tabular-nums; min-width: 72px; }
+  .qnum small { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .qdots { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .qdots i { width: 18px; height: 6px; border-radius: 3px; background: #e2dccb; }
+  .qdots i.done { background: #9fb08a; } .qdots i.cur { background: var(--olive); }
+  .drop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px; border: 1.5px dashed #cfc5ae; border-radius: 10px; background: var(--field); font-size: 13px; color: var(--muted); }
+  .drop.over { border-color: var(--olive); background: var(--olive-soft); }
+  .tinput { width: 100%; min-width: 0; border: 1px solid #d9cfbc; border-radius: 8px; background: var(--field); color: var(--ink); padding: 7px 10px; font: inherit; font-size: 14px; }
+  .tinput::placeholder { color: #807865; }
+  .check { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; cursor: pointer; }
+  input[type=checkbox], input[type=range] { accent-color: var(--olive); }
+  .hint, .tr-note, .empty { font-size: 12px; color: var(--muted); line-height: 1.55; }
+
+  /* 녹음 */
+  .rec { width: 100%; min-height: 52px; padding: 10px; border: 0; border-radius: 12px; background: var(--olive); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .rec:hover { background: var(--olive-hover); }
+  .rec.on { background: var(--bad); animation: pulse 1.2s infinite; }
+  .rec.ask { background: #5a6b8a; }
+  @keyframes pulse { 50% { filter: brightness(1.13); } }
+  .meter { height: 5px; background: #e2dccb; border-radius: 5px; margin: 9px 0 4px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: #738253; transition: width .05s; }
+  .state { min-height: 18px; font-size: 12.5px; color: var(--muted); }
+  .pbar { position: relative; height: 8px; background: #e2dccb; border-radius: 4px; margin-top: 6px; display: none; }
+  .pbar i { display: block; height: 100%; width: 0; border-radius: 4px; background: #bc793d; }
+  .pbar i.ok { background: var(--good); } .pbar i.over { background: var(--bad); }
+  .pbar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+  .plab { position: relative; height: 15px; font-size: 11px; color: var(--muted); display: none; }
+  .plab span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+  /* Part 2 준비 */
+  details.p2 { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
+  details.p2 summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--muted); list-style: none; }
+  details.p2 summary::-webkit-details-marker { display: none; }
+  details.p2 summary::before { content: "▸ "; } details.p2[open] summary::before { content: "▾ "; }
+  .prep-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .clock { color: var(--olive); font-size: 26px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 58px; }
+  .clock.run { color: #435a32; } .clock.last { color: var(--mid); } .clock.done { color: var(--good); }
+  #memo { width: 100%; min-height: 62px; margin-top: 6px; resize: vertical; border: 1px solid #d9cfbc; border-radius: 8px; background: var(--field); padding: 7px 10px; font: inherit; font-size: 14px; color: var(--ink); }
+
+  /* 결과 */
+  .wave { position: relative; height: 84px; background: #262c24; border-radius: 9px; cursor: pointer; }
   .wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .wtime { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .tr, .patr { margin-top: 10px; font-size: 17px; line-height: 1.9; }
-  .tr { min-height: 24px; }
+  .wtime { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .tabs { display: flex; gap: 4px; margin: 8px 0 0; border-bottom: 1px solid var(--line); }
+  .tab { padding: 6px 11px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+  .tab.on { color: var(--olive); border-bottom-color: var(--olive); }
+  .tab .dot { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 3px; background: #c98a45; vertical-align: middle; visibility: hidden; }
+  .tab .dot.show { visibility: visible; }
+  .pane { padding-top: 8px; max-height: 300px; overflow: auto; }
+  .pane[hidden] { display: none; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tr, .patr { margin-top: 6px; font-size: 16px; line-height: 1.85; }
   .tr .w, .patr .w { cursor: pointer; border-radius: 4px; padding: 1px 2px; }
   .tr .w:hover, .patr .w:hover { background: var(--field); }
   .tr .w.now, .patr .w.now { background: #dce9d5; color: #23351f; }
   .tr .w.low { box-shadow: inset 0 -3px #d08744; }
   .tr .w.vlow { box-shadow: inset 0 -3px #be564e; }
-  .keyrow { display: flex; gap: 8px; margin-top: 8px; }
-  .keyrow input, .prep textarea {
-    min-width: 0;
-    border: 1px solid #d9cfbc;
-    border-radius: 8px;
-    background: var(--field);
-    color: var(--ink);
-    padding: 8px 10px;
-    font: inherit;
-    font-size: 16px;
-  }
-  .keyrow input { flex: 1; }
-  .keyrow input::placeholder, .prep textarea::placeholder { color: #746d5d; }
-  .empty { padding: 3px 0; }
-  .pa { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
-  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; margin-top: 10px; }
-  .sc { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 2px; text-align: center; }
-  .sc b { display: block; font-size: 20px; }
+  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 6px; margin-top: 8px; }
+  .sc { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 5px 2px; text-align: center; }
+  .sc b { display: block; font-size: 19px; }
   .sc span { font-size: 11px; color: var(--muted); }
   .good { color: var(--good); } .mid { color: var(--mid); } .bad { color: var(--bad); }
-  .weak, .anal { margin-top: 10px; font-size: 13px; line-height: 1.8; color: var(--ink); }
+  .weak, .anal { margin-top: 8px; font-size: 13px; line-height: 1.8; }
   .weak .ww, .anal .ww { cursor: pointer; }
   .weak .ww:hover, .anal .ww:hover { text-decoration: underline; }
-  .pbar { position: relative; height: 10px; background: #e2dccb; border-radius: 5px; margin-top: 8px; display: none; }
-  .pbar i { display: block; height: 100%; width: 0; border-radius: 5px; background: #bc793d; }
-  .pbar i.ok { background: var(--good); } .pbar i.over { background: var(--bad); }
-  .pbar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
-  .plab { position: relative; height: 16px; font-size: 11px; color: var(--muted); display: none; }
-  .plab span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-  .clock { color: var(--olive); font-size: 31px; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 68px; }
-  .clock.run { color: #435a32; } .clock.last { color: var(--mid); } .clock.done { color: var(--good); }
-  .prep textarea { width: 100%; min-height: 78px; margin-top: 10px; resize: vertical; }
-  .settings { margin-top: 19px; }
-  .settings > .panel-title { margin-bottom: 8px; }
+  .item { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .item:first-child { border-top: 0; }
+  .item .t { flex: 1; min-width: 100px; color: var(--muted); }
+  .item.cur .t { color: var(--olive); font-weight: 700; }
+  .copybar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .copybar .tr-note { flex: 1; min-width: 140px; }
 
-  @media (max-width: 730px) {
-    .wrap { width: calc(100% - 28px); padding-top: 20px; }
-    .masthead { padding-bottom: 14px; margin-bottom: 14px; gap: 10px; }
-    .brand-mark { height: 42px; flex-basis: 42px; }
-    .workspace, .settings-grid, .stack { gap: 12px; }
-    .workspace, .settings-grid { grid-template-columns: minmax(0, 1fr); }
-    .workspace { reading-flow: grid-order; }
-    .workspace .stack { display: contents; }
-    .record-panel { order: 1; }
-    .prep { order: 2; }
-    #wbox { order: 3; }
-    .recent { order: 4; }
-    .playback { order: 5; }
-    .box, .prep, .record-panel { padding: 14px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .rec.on { animation: none; }
-    .meter i { transition: none; }
-  }
+  /* 설정 창 */
+  dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100vh - 40px); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 60px -20px #3a321f66; }
+  dialog::backdrop { background: #2c281e55; }
+  .dlg-head { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .dlg-head h2 { flex: 1; margin: 0; font-size: 16px; }
+  .dlg-body { padding: 4px 16px 16px; }
+  .dlg-body h3 { margin: 14px 0 6px; font-size: 14px; }
+  .keyrow { display: flex; gap: 8px; margin-top: 6px; }
+  .keyrow input { flex: 1; }
+  .vrow { display: flex; align-items: center; gap: 8px; }
+  .vrow input[type=range] { flex: 1; }
+  .vrow .v { min-width: 38px; text-align: right; font-size: 13px; color: var(--muted); }
+  .toggle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 700; }
+  .toggle:has(input:checked) { background: var(--olive-soft); border-color: #a4ae92; }
+  .keys { font-size: 12px; color: var(--muted); line-height: 2.1; }
+  kbd { background: #f8f4ea; border: 1px solid #d9d0bf; border-radius: 4px; padding: 0 5px; font-family: inherit; }
+
+  @media (prefers-reduced-motion: reduce) { .rec.on { animation: none; } .meter i { transition: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="masthead">
+  <header class="top">
     <span class="brand-mark" aria-hidden="true"><i></i></span>
-    <div>
-      <h1>발음 녹음기</h1>
-      <p class="sub">녹음은 파일로 저장되지 않습니다. 창을 닫으면 모두 사라집니다.</p>
-    </div>
+    <h1>발음 녹음기</h1>
+    <span class="autoinfo" id="autoInfo"></span>
+    <button class="s icon" id="setBtn" title="설정 · 단축키">⚙ 설정</button>
   </header>
-  <div id="inst" style="display:none;margin-bottom:14px"><button class="s" id="instBtn" style="padding:10px 14px;font-size:14px">앱으로 설치</button> <span class="hint">이 창(미리보기)에서는 마이크를 쓸 수 없어서, 앱으로 설치한 뒤 써야 합니다.</span></div>
+  <div id="inst" style="display:none"><button class="s" id="instBtn">앱으로 설치</button> <span class="hint">이 창(미리보기)에서는 마이크를 쓸 수 없어서, 앱으로 설치한 뒤 써야 합니다.</span></div>
 
-  <main>
-    <div class="workspace">
-      <div class="stack">
-        <section class="record-panel" aria-label="녹음">
-          <button class="rec" id="rec">● 녹음 시작 (R)</button>
-          <div class="meter"><i id="lvl"></i></div>
-          <div class="pbar" id="pbar"><i id="pfill"></i><b style="left:60%"></b><b style="left:80%"></b></div>
-          <div class="plab" id="plab"><span style="left:60%">1분 30초</span><span style="left:80%">2분</span></div>
-          <div class="state" id="state">마이크 준비 전 — 녹음 시작을 누르면 마이크 사용을 허용해 주세요.</div>
-          <div class="auto-options" role="group" aria-labelledby="afterRecord">
-            <span class="auto-title" id="afterRecord">녹음이 끝나면 자동으로</span>
-            <div class="toggle-grid">
-              <label class="toggle"><span id="autoPaLabel">발음 평가</span><input type="checkbox" id="autoPa" aria-labelledby="afterRecord autoPaLabel"></label>
-              <label class="toggle"><span id="autoTrLabel">받아 적기</span><input type="checkbox" id="autoTr" aria-labelledby="afterRecord autoTrLabel"></label>
-            </div>
-          </div>
-        </section>
-        <div class="box" id="wbox" style="display:none">
-          <div class="panel-title">음파 <span class="hint" style="font-weight:400">— 원하는 곳을 클릭하면 거기서부터 재생합니다</span></div>
-          <div class="wave" id="wave"><canvas id="wc"></canvas></div>
-          <div class="wtime"><span id="wpos">0.0초</span><span id="wlen">0.0초</span></div>
-          <div class="row" style="margin-top:10px">
-            <button class="s" id="trBtn">받아 적기 (T)</button>
-            <span class="tr-note" id="trState"></span>
-          </div>
-          <div class="tr" id="tr"></div>
-          <div class="tr-note" id="trLegend" style="display:none;margin-top:4px">단어를 누르면 그 단어부터 재생합니다. 밑줄: <span class="mid">주황</span> = 알아듣기 조금 애매했던 단어, <span class="bad">빨강</span> = 알아듣기 많이 애매했던 단어</div>
-          <div class="anal" id="anal"></div>
+  <!-- 질문 -->
+  <section class="card" aria-labelledby="qTitle">
+    <div class="card-title"><span id="qTitle" class="grow">질문</span><button class="s" id="qClear" style="display:none">세트 닫기</button></div>
+    <div id="qEmpty">
+      <label class="drop" id="qDrop">
+        <span style="flex:1">Claude가 만든 <b>질문 음성 파일</b>을 여기에 끌어다 놓거나 고르세요. 질문 사이의 긴 쉼을 기준으로 질문을 하나씩 나눕니다.</span>
+        <span class="s" style="display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid #dcd3c0;border-radius:8px;background:#f4efe2;font-weight:600;color:var(--ink)">파일 고르기</span>
+        <input type="file" id="qFile" accept="audio/*" hidden>
+      </label>
+      <input class="tinput" type="text" id="ieQ" style="margin-top:8px" placeholder="질문 음성 없이 할 때: 질문이나 큐카드 첫 줄을 적어 두면 기록에 함께 복사됩니다" autocomplete="off">
+    </div>
+    <div id="qSet" style="display:none">
+      <div class="qline">
+        <span class="qnum" id="qNum">1 <small>/ 1</small></span>
+        <button class="s icon" id="qPrev" title="이전 질문">◀</button>
+        <button class="s icon" id="qNext" title="다음 질문">▶</button>
+        <button class="s" id="qAgain" title="방금 질문을 다시 듣기만 합니다 (Q)">↻ 질문 다시 듣기 (Q)</button>
+        <label class="check" title="질문이 끝나면 1분 준비 타이머가 돌고, 끝나면 자동으로 녹음합니다"><input type="checkbox" id="qPart2"> Part 2 (1분 준비)</label>
+      </div>
+      <div class="qdots" id="qDots"></div>
+      <div class="hint" id="qName" style="margin-top:4px"></div>
+    </div>
+  </section>
 
-          <div class="pa">
-            <div class="row">
-              <button class="s" id="paBtn">발음 평가 (P)</button>
-              <span class="tr-note" id="paState"></span>
-            </div>
-            <div id="paOut" style="display:none">
-              <div class="scores" id="paScores"></div>
-              <div class="patr" id="paTr"></div>
-              <div class="tr-note" style="margin-top:4px">단어 색: <span class="bad">빨강</span> = 60점 미만, <span class="mid">주황</span> = 60~79점, 기본 글자색 = 80점 이상. 단어를 누르면 그 단어부터 재생하고, 마우스를 올리면 점수가 보입니다.</div>
-              <div class="weak" id="paWeak"></div>
-            </div>
-          </div>
+  <!-- 녹음 -->
+  <section class="card" aria-label="녹음">
+    <button class="rec" id="rec">● 녹음 시작 (R)</button>
+    <div class="meter"><i id="lvl"></i></div>
+    <div class="pbar" id="pbar"><i id="pfill"></i><b style="left:60%"></b><b style="left:80%"></b></div>
+    <div class="plab" id="plab"><span style="left:60%">1분 30초</span><span style="left:80%">2분</span></div>
+    <div class="state" id="state">녹음 시작을 누르면 마이크 사용을 허용해 주세요.</div>
+    <details class="p2" id="p2box">
+      <summary>Part 2 준비 타이머 · 메모</summary>
+      <div class="prep-top">
+        <span class="clock" id="clock">1:00</span>
+        <button class="s" id="prepBtn">▶ 준비 시작 (S)</button>
+        <button class="s" id="prepReset">처음으로</button>
+        <label class="check"><input type="checkbox" id="prepAuto" checked> 끝나면 자동 녹음</label>
+      </div>
+      <textarea id="memo" aria-label="준비 메모" placeholder="준비 메모 — 큐카드 줄마다 떠오른 단어"></textarea>
+      <div class="row"><button class="s" id="memoClear">메모 지우기</button></div>
+    </details>
+  </section>
 
-          <div class="pa">
-            <div style="font-size:14px;font-weight:700">IELTS 연습 기록 복사</div>
-            <div class="row" style="margin-top:8px">
-              <button class="s" id="ieBtn">기록 복사 (I)</button>
-              <span class="tr-note" id="ieState"></span>
-            </div>
-            <div class="hint">'받은 질문', 말한 시간, 받아 적은 답변, 발음 점수를 복사합니다. 진행 중인 'IELTS' 프로젝트 대화에 Ctrl+V로 붙여 넣으세요.</div>
-          </div>
-        </div>
-        <div class="box playback">
-          <div class="row">
-            <label for="vol">재생 음량</label>
-            <input type="range" id="vol" min="0" max="100" value="40">
-            <span class="v" id="volv">40%</span>
-          </div>
-          <div class="row" style="margin-top:8px">
-            <label class="check"><input type="checkbox" id="auto" checked> 자동 재생</label>
-            <span class="hint" style="margin:0">녹음을 멈추면 바로 들려줍니다.</span>
-          </div>
-          <div class="hint">녹음마다 소리 크기를 자동으로 같은 수준에 맞춘 뒤, 위 음량으로 재생합니다. 음량은 한 번 맞추면 다음에 열어도 그대로입니다.</div>
+  <!-- 결과 -->
+  <section class="card" aria-label="결과">
+    <div class="empty" id="resEmpty">아직 녹음이 없습니다. 녹음이 끝나면 여기에 음파와 결과가 나옵니다.</div>
+    <div id="wbox" style="display:none">
+      <div class="wave" id="wave" title="누르면 그 자리부터 재생"><canvas id="wc"></canvas></div>
+      <div class="wtime"><span id="wpos">0.0초</span><span id="curLabel"></span><span id="wlen">0.0초</span></div>
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-pane="paneTr" role="tab">받아 적기<span class="dot" id="dotTr"></span></button>
+        <button class="tab" data-pane="panePa" role="tab">발음 점수<span class="dot" id="dotPa"></span></button>
+        <button class="tab" data-pane="paneList" role="tab">녹음 목록 <span id="listCount" class="hint"></span></button>
+      </div>
+      <div class="pane" id="paneTr">
+        <div class="row"><button class="s" id="trBtn">받아 적기 (T)</button><span class="tr-note" id="trState"></span></div>
+        <div class="tr" id="tr"></div>
+        <div class="tr-note" id="trLegend" style="display:none">단어를 누르면 그 단어부터 재생합니다. 밑줄 <span class="mid">주황</span>·<span class="bad">빨강</span> = 기계가 알아듣기 애매했던 단어</div>
+        <div class="anal" id="anal"></div>
+      </div>
+      <div class="pane" id="panePa" hidden>
+        <div class="row"><button class="s" id="paBtn">발음 평가 (P)</button><span class="tr-note" id="paState"></span></div>
+        <div id="paOut" style="display:none">
+          <div class="scores" id="paScores"></div>
+          <div class="patr" id="paTr"></div>
+          <div class="tr-note">단어 색: <span class="bad">빨강</span> 60점 미만, <span class="mid">주황</span> 60~79점. 단어에 마우스를 올리면 점수, 누르면 재생.</div>
+          <div class="weak" id="paWeak"></div>
         </div>
       </div>
-      <div class="stack">
-        <section class="prep" aria-labelledby="prepTitle">
-          <label class="panel-title" for="ieQ">받은 질문</label>
-          <div class="keyrow" style="margin-top:6px"><input type="text" id="ieQ" placeholder="질문이나 큐카드 첫 줄을 붙여 넣으세요 (예: Describe a place you like to visit)" autocomplete="off"></div>
-          <div class="hint" style="margin-bottom:10px">기록 복사(I)를 누르면 이 질문이 함께 복사됩니다. 새 질문으로 넘어가면 바꿔 넣으세요.</div>
-          <h2 class="section-label" id="prepTitle">Part 2 준비 타이머</h2>
-          <div class="prep-top" style="margin-top:8px">
-            <span class="clock" id="clock">1:00</span>
-            <button class="s" id="prepBtn" style="padding:8px 12px">▶ 준비 시작 (S)</button>
-            <button class="s" id="prepReset">처음으로</button>
-          </div>
-          <div class="row" style="margin-top:8px">
-            <label class="check"><input type="checkbox" id="prepAuto" checked> 1분이 끝나면 알림음 뒤 자동으로 녹음 시작</label>
-          </div>
-          <textarea id="memo" aria-label="준비 메모" placeholder="준비 메모 — 큐카드 줄마다 떠오른 단어를 적어 두세요"></textarea>
-          <div class="row" style="margin-top:6px">
-            <button class="s" id="memoClear">메모 지우기</button>
-            <span class="hint" style="margin:0">메모는 지울 때까지 남아 있습니다.</span>
-          </div>
-        </section>
-        <div class="box recent">
-          <h2 class="panel-title">최근 녹음 (최대 5개)</h2>
-          <div class="list" id="list"><div class="empty">아직 녹음이 없습니다.</div></div>
-        </div>
+      <div class="pane" id="paneList" hidden>
+        <div id="list"></div>
+      </div>
+      <div class="copybar">
+        <button class="s primary" id="ieBtn">기록 복사 (I)</button>
+        <button class="s" id="ieAll" style="display:none">세트 전체 복사 (A)</button>
+        <span class="tr-note" id="ieState">IELTS 프로젝트 대화에 Ctrl+V로 붙여 넣으세요.</span>
       </div>
     </div>
-
-    <section class="settings" aria-labelledby="settingsTitle">
-      <h2 class="panel-title" id="settingsTitle">API 설정</h2>
-      <div class="settings-grid">
-        <div class="box">
-          <h3 class="panel-title">받아 적기 설정 (일레븐랩스)</h3>
-          <div class="keyrow"><input type="password" id="key" aria-label="일레븐랩스 API 키" placeholder="일레븐랩스 API 키를 붙여 넣으세요" autocomplete="off"><button class="s" id="keySave">저장</button></div>
-          <div class="hint" id="keyState">키는 이 컴퓨터의 크롬 안에만 저장됩니다.</div>
-        </div>
-        <div class="box">
-          <h3 class="panel-title">발음 평가 설정 (Azure)</h3>
-          <div class="keyrow"><input type="password" id="azKey" aria-label="Azure Speech 키" placeholder="Azure Speech 키를 붙여 넣으세요" autocomplete="off"><button class="s" id="azSave">저장</button></div>
-          <div class="keyrow"><input type="text" id="azRegion" aria-label="Azure Speech 지역" placeholder="지역 (예: koreacentral)" autocomplete="off"></div>
-          <div class="row" style="margin-top:8px">
-            <label class="check"><input type="checkbox" id="useRef" checked> 받아 적기(T)를 했으면 그 자막을 기준으로 평가</label>
-          </div>
-          <div class="hint">켜 두면, 일레븐랩스가 문맥으로 적어 준 단어(예: thank)와 내 소리를 비교해서, tank처럼 잘못 낸 소리도 잡아냅니다. 자막에 내가 말하지 않은 단어가 섞이면 그 단어는 '빠뜨림'으로 나올 수 있습니다.</div>
-          <div class="hint" id="azState">키는 이 컴퓨터의 크롬 안에만 저장됩니다. 무료 등급은 한 달에 5시간까지 쓸 수 있습니다.</div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div class="keys">
-    <kbd>R</kbd> 새 녹음 시작 / 멈춤 &nbsp; <kbd>Space</kbd> 재생 / 일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 다시 듣기<br><kbd>←</kbd> <kbd>→</kbd> 1초 뒤로 / 앞으로 &nbsp; <kbd>Esc</kbd> 재생 멈춤 &nbsp; <kbd>T</kbd> 받아 적기 &nbsp; <kbd>P</kbd> 발음 평가 &nbsp; <kbd>I</kbd> IELTS 기록 복사 &nbsp; <kbd>S</kbd> 준비 타이머 시작 / 멈춤
-  </div>
+  </section>
 </div>
+
+<!-- 설정 -->
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg-head"><h2 id="dlgTitle">설정</h2><button class="s" id="dlgClose">닫기 (Esc)</button></div>
+  <div class="dlg-body">
+    <h3>녹음이 끝나면 자동으로</h3>
+    <div class="toggle-grid">
+      <label class="toggle"><span>받아 적기</span><input type="checkbox" id="autoTr"></label>
+      <label class="toggle"><span>발음 평가</span><input type="checkbox" id="autoPa"></label>
+      <label class="toggle"><span>내 녹음 바로 듣기</span><input type="checkbox" id="auto" checked></label>
+    </div>
+    <h3>재생 음량</h3>
+    <div class="vrow"><input type="range" id="vol" min="0" max="100" value="40" aria-label="재생 음량"><span class="v" id="volv">40%</span></div>
+    <div class="hint">질문 음성과 내 녹음 모두 소리 크기를 같은 수준으로 맞춘 뒤 이 음량으로 재생합니다.</div>
+
+    <h3>받아 적기 (일레븐랩스)</h3>
+    <div class="keyrow"><input class="tinput" type="password" id="key" aria-label="일레븐랩스 API 키" placeholder="일레븐랩스 API 키" autocomplete="off"><button class="s" id="keySave">저장</button></div>
+    <div class="hint" id="keyState"></div>
+
+    <h3>발음 평가 (Azure)</h3>
+    <div class="keyrow"><input class="tinput" type="password" id="azKey" aria-label="Azure Speech 키" placeholder="Azure Speech 키" autocomplete="off"><button class="s" id="azSave">저장</button></div>
+    <div class="keyrow"><input class="tinput" type="text" id="azRegion" aria-label="Azure Speech 지역" placeholder="지역 (예: koreacentral)" autocomplete="off"></div>
+    <label class="check" style="margin-top:8px"><input type="checkbox" id="useRef" checked> 받아 적은 자막을 기준으로 평가 (tank처럼 잘못 낸 소리도 잡음)</label>
+    <div class="hint" id="azState"></div>
+
+    <h3>단축키</h3>
+    <div class="keys">
+      <kbd>R</kbd> 녹음 시작·멈춤 (질문 세트가 있으면 질문 듣고 바로 녹음) &nbsp; <kbd>Q</kbd> 질문 다시 듣기<br>
+      <kbd>Space</kbd> 내 녹음 재생·일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 &nbsp; <kbd>←</kbd><kbd>→</kbd> 1초 이동 &nbsp; <kbd>Esc</kbd> 멈춤<br>
+      <kbd>T</kbd> 받아 적기 &nbsp; <kbd>P</kbd> 발음 평가 &nbsp; <kbd>I</kbd> 기록 복사 &nbsp; <kbd>A</kbd> 세트 전체 복사 &nbsp; <kbd>S</kbd> 준비 타이머
+    </div>
+    <div class="hint" style="margin-top:10px">녹음은 파일로 저장되지 않습니다. 창을 닫으면 모두 사라집니다. 키는 이 컴퓨터의 브라우저 안에만 저장됩니다.</div>
+  </div>
+</dialog>
 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const TARGET_PEAK = 0.6;   // 녹음마다 맞출 최대 소리 크기 (0~1)
-  const MAX_ITEMS = 5;
+  const MAX_ITEMS = 15;
   let ctx = null, stream = null, recorder = null, chunks = [], recording = false, beeped2m = false;
   let analyser = null, meterRaf = 0, playing = null, startedAt = 0;
   const items = []; // { buf, gain, len, when }
@@ -427,7 +350,8 @@
   }
 
   async function startRec() {
-    stopPlay();
+    stopPlay(); stopQ();
+    if (prepTimer) prepStop();
     if (!(await ensureMic())) return;
     if (ctx.state === 'suspended') await ctx.resume();
     chunks = [];
@@ -436,9 +360,10 @@
     recorder.onstop = finishRec;
     recorder.start();
     recording = true; startedAt = performance.now(); beeped2m = false;
+    recQ = pendingQ; pendingQ = null;
     $('pbar').style.display = 'block'; $('plab').style.display = 'block';
     $('pfill').style.width = '0'; $('pfill').className = '';
-    $('rec').classList.add('on'); $('rec').textContent = '■ 녹음 멈춤 (R)';
+    $('rec').classList.remove('ask'); $('rec').classList.add('on'); $('rec').textContent = '■ 녹음 멈춤 (R)';
     meter();
   }
 
@@ -447,7 +372,8 @@
     recording = false;
     cancelAnimationFrame(meterRaf);
     $('lvl').style.width = '0';
-    $('rec').classList.remove('on'); $('rec').textContent = '● 녹음 시작 (R)';
+    $('rec').classList.remove('on');
+    recLabel();
     recorder.stop();
   }
 
@@ -462,11 +388,15 @@
         for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
       }
       const norm = peak > 0.001 ? Math.min(8, TARGET_PEAK / peak) : 1;
-      items.unshift({ buf, norm, len: buf.duration, when: new Date(), blob, words: null, text: null });
+      const rq = recQ; recQ = null;
+      items.unshift({ buf, norm, len: buf.duration, when: new Date(), blob, words: null, text: null, q: rq ? rq.label : null, qn: rq ? rq.n : null, set: rq ? rq.set : null });
+      if (rq && qs && rq.set === qs.id) { qs.done.add(rq.n); if (qs.idx === rq.n) qs.idx = rq.n + 1; renderQ(); }
+      recLabel();
       if (items.length > MAX_ITEMS) items.length = MAX_ITEMS;
       curIdx = 0; lastPos = 0;
       renderList(); drawWave();
-      setState(`녹음 완료 (${buf.duration.toFixed(1)}초)` + ($('auto').checked ? ' — 재생 중' : ' — Space로 듣기'));
+      const nextQ = qs && qs.idx < qs.segs.length ? ` · R을 누르면 질문 ${qs.idx + 1}로 넘어갑니다` : qs ? ' · 세트를 다 마쳤습니다 (A: 세트 전체 복사)' : '';
+      setState(`녹음 완료 (${buf.duration.toFixed(1)}초)` + ($('auto').checked ? ' — 재생 중' : ' — Space로 듣기') + nextQ);
       if ($('auto').checked) play(0);
       if ($('autoTr').checked && apiKey) transcribe(0);
       if ($('autoPa').checked && azKey) assess(0);
@@ -479,7 +409,7 @@
     const it = items[i];
     if (!it) return;
     offset = Math.max(0, Math.min(it.len - 0.05, offset || 0));
-    stopPlay();
+    stopPlay(); stopQ();
     if (ctx.state === 'suspended') ctx.resume();
     const s = ctx.createBufferSource();
     const g = ctx.createGain();
@@ -512,7 +442,9 @@
   function drawWave() {
     const it = items[curIdx];
     $('wbox').style.display = it ? 'block' : 'none';
+    $('resEmpty').style.display = it ? 'none' : 'block';
     if (!it) return;
+    $('curLabel').textContent = it.q ? it.q.replace(/ \(.*$/, '') : '';
     const dpr = window.devicePixelRatio || 1, W = wave.clientWidth, H = wave.clientHeight;
     if (wc.width !== Math.round(W * dpr) || wc.height !== Math.round(H * dpr)) { wc.width = Math.round(W * dpr); wc.height = Math.round(H * dpr); peaksFor = null; }
     const n = Math.max(50, Math.floor(W / 3));
@@ -581,6 +513,7 @@
 
   function renderList() {
     const L = $('list');
+    $('listCount').textContent = items.length ? `(${items.length})` : '';
     if (!items.length) { L.innerHTML = '<div class="empty">아직 녹음이 없습니다.</div>'; return; }
     L.innerHTML = '';
     items.forEach((it, i) => {
@@ -588,7 +521,7 @@
       const row = document.createElement('div');
       row.className = 'item' + (i === curIdx ? ' cur' : '');
       const t = document.createElement('span'); t.className = 't';
-      t.textContent = `${i === 0 ? '방금 ' : ''}${p(it.when.getHours())}:${p(it.when.getMinutes())}:${p(it.when.getSeconds())} · ${it.len.toFixed(1)}초`;
+      t.textContent = `${it.q ? it.q.replace(/ \(.*$/, '') + ' · ' : ''}${p(it.when.getHours())}:${p(it.when.getMinutes())}:${p(it.when.getSeconds())} · ${it.len.toFixed(1)}초` + (it.text ? ' · 받아 적음' : '');
       const pb = document.createElement('button'); pb.className = 's';
       const isPlaying = playing && playing.i === i;
       pb.textContent = isPlaying ? '■ 멈춤' : '▶ 듣기';
@@ -596,6 +529,7 @@
       const sb = document.createElement('button'); sb.className = 's'; sb.textContent = '파일로 저장';
       sb.title = '이 녹음만 WAV 파일로 내려받습니다';
       sb.onclick = () => saveWav(i);
+      t.style.cursor = 'pointer'; t.onclick = () => { stopPlay(); curIdx = i; lastPos = 0; renderList(); drawWave(); showTab('paneTr'); };
       row.append(t, pb, sb);
       L.appendChild(row);
     });
@@ -622,7 +556,7 @@
 
   let trBusy = false;
   async function transcribe(i) {
-    const it = items[i];
+    const it = typeof i === 'number' ? items[i] : i;
     if (!it) return;
     if (!apiKey) { $('trState').textContent = '먼저 아래 받아 적기 설정에 API 키를 넣어 주세요.'; return; }
     if (trBusy) return;
@@ -651,7 +585,8 @@
       $('trState').textContent = e.message && !/Failed to fetch/i.test(e.message) ? e.message : '일레븐랩스에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
     } finally {
       trBusy = false;
-      if (items.indexOf(it) === curIdx) renderTranscript();
+      if (items.indexOf(it) === curIdx) { renderTranscript(); markDot('paneTr', 'dotTr'); }
+      renderList();
     }
   }
   let trFor = null, wordEls = [];
@@ -724,7 +659,7 @@
     if (trFor !== it) renderTranscript();
     for (const { el, w } of wordEls) el.classList.toggle('now', !!playing && pos >= w.start && pos < w.end + 0.05);
   }
-  $('trBtn').onclick = () => transcribe(curIdx);
+  $('trBtn').onclick = () => { showTab('paneTr'); transcribe(curIdx); };
 
   // ---------- 발음 평가 (Azure Speech, 대본 없는 평가) ----------
   let azKey = '', azRegion = 'koreacentral';
@@ -843,7 +778,7 @@
       $('paState').textContent = e.message || '발음 평가에 실패했습니다.';
     } finally {
       paBusy = false;
-      if (items.indexOf(it) === curIdx) renderPa();
+      if (items.indexOf(it) === curIdx) { renderPa(); markDot('panePa', 'dotPa'); }
     }
   }
 
@@ -887,7 +822,7 @@
     if (paFor !== it) renderPa();
     for (const { el, w } of paEls) el.classList.toggle('now', !!playing && pos >= w.start && pos < w.end + 0.05);
   }
-  $('paBtn').onclick = () => assess(curIdx);
+  $('paBtn').onclick = () => { showTab('panePa'); assess(curIdx); };
 
   // ---------- IELTS 채점 (Claude 새 채팅으로 보내기) ----------
   function ieltsPrompt(it) {
@@ -896,7 +831,7 @@
     if (!text) return null;
     const nWords = text.split(/\s+/).filter(Boolean).length;
     const wpm = Math.round(nWords / (it.len / 60));
-    const q = $('ieQ').value.trim();
+    const q = it.q || $('ieQ').value.trim();
     let pa = '없음 (발음 평가를 하지 않음)';
     if (r) {
       const f = (v) => v == null ? '-' : Math.round(v);
@@ -926,7 +861,7 @@ ${pa}`;
     if (!it) return;
     const p = ieltsPrompt(it);
     if (!p) { $('ieState').textContent = '먼저 받아 적기(T)나 발음 평가(P)를 해 주세요.'; return; }
-    const noQ = !$('ieQ').value.trim();
+    const noQ = !it.q && !$('ieQ').value.trim();
     try { await navigator.clipboard.writeText(p); $('ieState').textContent = noQ ? '복사했습니다. 질문 칸이 비어 있어서 질문 없이 복사됐습니다 — 질문을 적고 다시 누르면 함께 복사됩니다.' : '복사했습니다. IELTS 프로젝트 대화에 Ctrl+V로 붙여 넣으세요.'; }
     catch (e) { $('ieState').textContent = '복사하지 못했습니다. 창을 한 번 클릭한 뒤 다시 눌러 주세요.'; }
   }
@@ -965,6 +900,7 @@ ${pa}`;
     if (ctx.state === 'suspended') ctx.resume();
     prepEnd = performance.now() + prepLeft * 1000;
     $('prepBtn').textContent = '■ 멈춤 (S)';
+    $('p2box').open = true;
     $('memo').focus();
     prepTimer = setInterval(() => {
       prepLeft = (prepEnd - performance.now()) / 1000;
@@ -973,6 +909,7 @@ ${pa}`;
       $('prepBtn').textContent = '▶ 준비 시작 (S)';
       beep();
       if ($('prepAuto').checked) setTimeout(() => { if (!recording) { $('memo').blur(); startRec(); } }, 600);
+      else pendingQ = null;
     }, 100);
     showClock('run');
   }
@@ -982,19 +919,30 @@ ${pa}`;
   $('ieBtn').onclick = () => ielts(curIdx);
   $('ieQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ielts(curIdx); } });
 
-  $('rec').addEventListener('click', () => recording ? stopRec() : startRec());
+  // R(또는 큰 버튼): 녹음 중이면 멈춤 / 질문 듣는 중이면 바로 답하기 / 준비 중이면 바로 녹음 / 질문 세트가 있으면 질문 듣고 녹음
+  function mainAction() {
+    if (recording) stopRec();
+    else if (asking) { answerNow = true; stopQ(); }
+    else if (prepTimer) { prepStop(); startRec(); }
+    else if (qs && qs.idx < qs.segs.length) ask();
+    else startRec();
+  }
+  $('rec').addEventListener('click', mainAction);
   document.addEventListener('keydown', (e) => {
+    if (dlg.open) return;
     if (e.target.tagName === 'TEXTAREA') return;
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
     if (e.code === 'KeyS' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) (prepTimer ? prepStop() : prepStart()); }
-    else if (e.code === 'KeyR' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); recording ? stopRec() : startRec(); }
-    else if (e.code === 'KeyT' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) transcribe(curIdx); }
-    else if (e.code === 'KeyP' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) assess(curIdx); }
+    else if (e.code === 'KeyR' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); mainAction(); }
+    else if (e.code === 'KeyQ' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); again(); }
+    else if (e.code === 'KeyT' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) { showTab('paneTr'); transcribe(curIdx); } }
+    else if (e.code === 'KeyP' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) { showTab('panePa'); assess(curIdx); } }
     else if (e.code === 'KeyI' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) ielts(curIdx); }
+    else if (e.code === 'KeyA' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) ieltsAll(); }
     else if (e.code === 'Space') {
       // 재생 / 일시정지: 멈춘 자리부터 이어서 재생합니다. 녹음 중에는 쓰지 않습니다.
       e.preventDefault();
-      if (recording || !items.length) return;
+      if (recording || asking || !items.length) return;
       if (playing) stopPlay(); else play(curIdx >= 0 ? curIdx : 0, lastPos);
     }
     else if (e.code === 'Enter') { e.preventDefault(); if (!recording) play(curIdx >= 0 ? curIdx : 0, 0); }
@@ -1003,10 +951,181 @@ ${pa}`;
       const to = posNow() + (e.code === 'ArrowRight' ? 1 : -1);
       if (playing) play(curIdx, to); else { lastPos = Math.max(0, Math.min(items[curIdx].len, to)); drawWave(); }
     }
-    else if (e.code === 'Escape') stopPlay();
+    else if (e.code === 'Escape') { stopPlay(); if (asking) stopQ(); }
   });
   // 버튼에 포커스가 남아 Space가 버튼 클릭으로 두 번 눌리지 않게 합니다.
   document.addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); }, true);
+
+
+  // ---------- 탭 ----------
+  function showTab(id) {
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.pane === id));
+    ['paneTr', 'panePa', 'paneList'].forEach((p) => { $(p).hidden = p !== id; });
+    if (id === 'paneTr') $('dotTr').classList.remove('show');
+    if (id === 'panePa') $('dotPa').classList.remove('show');
+  }
+  const curTab = () => document.querySelector('.tab.on').dataset.pane;
+  function markDot(pane, dot) { if (curTab() !== pane) $(dot).classList.add('show'); }
+  document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => showTab(t.dataset.pane); });
+
+  // ---------- 설정 창 ----------
+  const dlg = $('dlg');
+  $('setBtn').onclick = () => dlg.showModal();
+  $('dlgClose').onclick = () => dlg.close();
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  function showAuto() {
+    const on = [$('autoTr').checked && '받아 적기', $('autoPa').checked && '발음 평가'].filter(Boolean);
+    const need = (($('autoTr').checked && !apiKey) || ($('autoPa').checked && !azKey));
+    $('autoInfo').textContent = (on.length ? '자동: ' + on.join(' · ') : '자동 처리 꺼짐') + (need ? ' · 키 필요' : '');
+  }
+  ['autoTr', 'autoPa'].forEach((id) => $(id).addEventListener('change', showAuto));
+  ['key', 'azKey'].forEach((id) => $(id).addEventListener('input', showAuto));
+  ['keySave', 'azSave'].forEach((id) => $(id).addEventListener('click', showAuto));
+  showAuto();
+  if (!apiKey && !azKey) setTimeout(() => { try { dlg.showModal(); } catch (e) {} }, 300);
+
+  // ---------- 질문 세트 (Claude가 만든 질문 음성) ----------
+  // 한 파일에 질문 여러 개가 긴 쉼으로 이어져 있으면, 쉼을 기준으로 질문을 하나씩 나눕니다.
+  let qs = null, pendingQ = null, recQ = null, qSrc = null, asking = false, answerNow = false, lastAsked = null;
+  const GAP = 1.2;   // 이 시간(초) 넘게 조용하면 다음 질문으로 봅니다.
+  function splitQ(buf) {
+    const d = buf.getChannelData(0), sr = buf.sampleRate, hop = Math.round(sr * 0.02), n = Math.floor(d.length / hop);
+    const rms = new Float32Array(n); let mx = 0;
+    for (let k = 0; k < n; k++) {
+      let s = 0; for (let j = k * hop; j < (k + 1) * hop; j++) s += d[j] * d[j];
+      rms[k] = Math.sqrt(s / hop); if (rms[k] > mx) mx = rms[k];
+    }
+    const th = Math.max(0.003, mx * 0.06), segs = [];
+    let on = false, s0 = 0, last = 0;
+    for (let k = 0; k < n; k++) {
+      if (rms[k] > th) { if (!on) { on = true; s0 = k; } last = k; }
+      else if (on && (k - last) * 0.02 >= GAP) { segs.push([s0, last]); on = false; }
+    }
+    if (on) segs.push([s0, last]);
+    return segs.map(([a, b]) => ({ s: Math.max(0, a * 0.02 - 0.15), e: Math.min(buf.duration, (b + 1) * 0.02 + 0.25) }))
+      .filter((x) => x.e - x.s >= 0.5);
+  }
+  async function loadQ(file) {
+    if (!file || recording) return;
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+      const segs = splitQ(buf);
+      if (!segs.length) throw new Error('empty');
+      let peak = 0; const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
+      stopQ();
+      qs = { id: Date.now(), name: file.name.replace(/\.[^.]+$/, ''), buf, segs, idx: 0, done: new Set(), norm: peak > 0.001 ? Math.min(8, TARGET_PEAK / peak) : 1 };
+      lastAsked = null;
+      $('qPart2').checked = /part ?2|p2/i.test(file.name);
+      renderQ(); recLabel();
+      setState(`질문 ${segs.length}개를 불러왔습니다. R을 누르면 질문 1을 듣고, 끝나는 순간 녹음이 시작됩니다.`);
+    } catch (e) {
+      setState('질문 음성 파일을 읽지 못했습니다. mp3·wav 파일인지 확인해 주세요.');
+    }
+  }
+  function renderQ() {
+    const on = !!qs;
+    $('qEmpty').style.display = on ? 'none' : 'block';
+    $('qSet').style.display = on ? 'block' : 'none';
+    $('qClear').style.display = on ? 'inline-block' : 'none';
+    $('ieAll').style.display = on ? 'inline-block' : 'none';
+    if (!on) { $('qTitle').textContent = '질문'; return; }
+    const n = qs.segs.length, fin = qs.idx >= n;
+    $('qTitle').textContent = fin ? '질문 세트 — 모두 답했습니다' : '질문 세트';
+    $('qNum').innerHTML = fin ? `끝 <small>/ ${n}</small>` : `${qs.idx + 1} <small>/ ${n}</small>`;
+    $('qDots').innerHTML = qs.segs.map((_, k) => `<i class="${k === qs.idx ? 'cur' : qs.done.has(k) ? 'done' : ''}" title="질문 ${k + 1}"></i>`).join('');
+    $('qName').textContent = `${qs.name} · 질문 ${n}개` + (fin ? ' · 세트 전체 복사(A)로 한 번에 붙여 넣으세요' : '');
+    $('qPrev').disabled = qs.idx <= 0;
+    $('qNext').disabled = qs.idx >= n;
+    $('qAgain').disabled = lastAsked == null;
+  }
+  function recLabel() {
+    if (recording) { $('rec').textContent = '■ 녹음 멈춤 (R)'; return; }
+    const b = $('rec'); b.classList.remove('ask');
+    b.textContent = qs && qs.idx < qs.segs.length ? `▶ 질문 ${qs.idx + 1} 듣고 답하기 (R)` : '● 녹음 시작 (R)';
+  }
+  function stopQ() { if (qSrc) { const s = qSrc; qSrc = null; try { s.stop(); } catch (e) {} } }
+  function playQ(i) {
+    return new Promise((ok) => {
+      const sg = qs.segs[i];
+      stopPlay(); stopQ();
+      if (ctx.state === 'suspended') ctx.resume();
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = qs.buf; g.gain.value = qs.norm * vol.value / 100;
+      s.connect(g).connect(ctx.destination);
+      s.onended = () => { const mine = qSrc === s; if (mine) qSrc = null; ok(mine); };
+      qSrc = s;
+      s.start(0, sg.s, sg.e - sg.s);
+    });
+  }
+  async function ask() {
+    if (!qs || asking || recording) return;
+    if (qs.idx >= qs.segs.length) { setState('세트의 질문에 모두 답했습니다. 세트 전체 복사(A)를 누르거나, ◀로 돌아가 다시 답할 수 있습니다.'); return; }
+    if (!(await ensureMic())) return;
+    const i = qs.idx;
+    asking = true; answerNow = false; lastAsked = i; renderQ();
+    const b = $('rec'); b.classList.add('ask'); b.textContent = `질문 ${i + 1} 듣는 중… (R: 바로 답하기)`;
+    setState('질문을 듣고 있습니다. 끝나면 바로 녹음이 시작됩니다. (Esc: 취소)');
+    const finished = await playQ(i);
+    asking = false;
+    if (!finished && !answerNow) { recLabel(); setState('질문 재생을 멈췄습니다. R을 누르면 처음부터 다시 듣습니다.'); return; }
+    pendingQ = { set: qs.id, n: i, label: `질문 ${i + 1} (음성 질문 세트 "${qs.name}")` };
+    if (finished && $('qPart2').checked) {
+      $('prepAuto').checked = true; prepLeft = PREP; recLabel(); prepStart();
+      setState('1분 준비 — 끝나면 알림음 뒤 자동으로 녹음합니다. (R: 바로 녹음)');
+    } else setTimeout(() => { if (!recording && pendingQ) startRec(); }, finished ? 250 : 0);
+  }
+  async function again() {
+    if (!qs || recording || asking || lastAsked == null) return;
+    const i = lastAsked;
+    asking = true; answerNow = false;
+    setState(`질문 ${i + 1} 다시 듣는 중… (녹음은 하지 않습니다)`);
+    const b = $('rec'); b.classList.add('ask'); b.textContent = `질문 ${i + 1} 다시 듣는 중…`;
+    const finished = await playQ(i);
+    asking = false; recLabel();
+    if (!finished && answerNow) { pendingQ = { set: qs.id, n: i, label: `질문 ${i + 1} (음성 질문 세트 "${qs.name}")` }; qs.idx = i; renderQ(); startRec(); return; }
+    setState(qs.done.has(i) && qs.idx !== i ? `다시 들었습니다. 이 질문에 다시 답하려면 ◀로 질문 ${i + 1}에 맞춘 뒤 R을 누르세요.` : '다시 들었습니다. R을 누르면 질문을 듣고 답합니다.');
+  }
+  $('qAgain').onclick = again;
+  $('qPrev').onclick = () => { if (!qs || recording || asking) return; qs.idx = Math.max(0, qs.idx - 1); renderQ(); recLabel(); };
+  $('qNext').onclick = () => { if (!qs || recording || asking) return; qs.idx = Math.min(qs.segs.length, qs.idx + 1); renderQ(); recLabel(); };
+  $('qClear').onclick = () => { if (recording) return; stopQ(); qs = null; pendingQ = null; lastAsked = null; renderQ(); recLabel(); setState('질문 세트를 닫았습니다.'); };
+  $('qFile').onchange = (e) => { loadQ(e.target.files[0]); e.target.value = ''; };
+  const isAudio = (f) => /^audio\//.test(f.type) || /\.(mp3|wav|m4a|ogg|webm)$/i.test(f.name);
+  document.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('qDrop').classList.add('over'); } });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('qDrop').classList.remove('over'); });
+  document.addEventListener('drop', (e) => {
+    if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+    e.preventDefault(); $('qDrop').classList.remove('over');
+    const f = [...e.dataTransfer.files].find(isAudio);
+    if (f) loadQ(f); else setState('음성 파일(mp3·wav)만 불러올 수 있습니다.');
+  });
+
+  // ---------- 세트 전체 복사: 질문 순서대로, 질문마다 가장 최근 답 하나 ----------
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function ieltsAll() {
+    if (!qs) return;
+    const latest = new Map();
+    for (const it of items) if (it.set === qs.id && !latest.has(it.qn)) latest.set(it.qn, it);
+    const list = [...latest.entries()].sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    if (!list.length) { $('ieState').textContent = '아직 이 세트에서 답한 녹음이 없습니다.'; return; }
+    for (const it of list) {
+      if (it.text || !apiKey) continue;
+      $('ieState').textContent = `받아 적는 중… (${it.q.replace(/ \(.*$/, '')})`;
+      while (trBusy) await sleep(200);
+      await transcribe(it);
+    }
+    const parts = list.map((it) => ieltsPrompt(it) || `[발음 녹음기 기록]\n[질문] ${it.q}\n[말한 시간] ${it.len.toFixed(1)}초\n(받아 적기 없음 — 일레븐랩스 키를 확인해 주세요)`);
+    const skipped = qs.segs.map((_, k) => k).filter((k) => !latest.has(k)).map((k) => k + 1);
+    const head = `[발음 녹음기 세트 기록] "${qs.name}" — 질문 ${qs.segs.length}개 중 ${list.length}개 답함` + (skipped.length ? ` (답하지 않은 질문: ${skipped.join(', ')}번)` : '');
+    try {
+      await navigator.clipboard.writeText(head + '\n\n' + parts.join('\n\n---\n\n'));
+      $('ieState').textContent = `질문 ${list.length}개의 기록을 한 번에 복사했습니다. IELTS 프로젝트 대화에 Ctrl+V로 붙여 넣으세요.`;
+    } catch (e) { $('ieState').textContent = '복사하지 못했습니다. 창을 한 번 클릭한 뒤 다시 눌러 주세요.'; }
+  }
+  $('ieAll').onclick = ieltsAll;
+  renderQ(); recLabel(); renderList();
 
   // Claude 안에서 열렸을 때: 파일 저장 기능, 앱 설치 단추, 앱 아이콘
   let downloads = null;
