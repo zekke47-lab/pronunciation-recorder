@@ -156,6 +156,12 @@
   kbd { background: #f8f4ea; border: 1px solid #d9d0bf; border-radius: 4px; padding: 0 5px; font-family: inherit; }
 
   @media (prefers-reduced-motion: reduce) { .rec.on { animation: none; } .meter i { transition: none; } }
+.quickAuto{display:flex;align-items:center;gap:6px;margin-bottom:9px;font-size:12px;color:var(--muted);font-weight:600}
+.quickAuto .toggle{flex:1 0 auto;min-height:34px;gap:6px;padding:5px 9px;color:var(--ink);border-radius:8px}
+.quickAuto kbd{margin-left:auto;font-size:11px;color:var(--muted)}
+.quickAuto input{margin:0}
+.quickAuto .toggle:focus-within{outline:2px solid var(--olive);outline-offset:1px}
+@media(max-width:610px){.quickAuto{flex-wrap:wrap;gap:4px}.quickAuto>span{width:100%}.quickAuto kbd{display:none}.quickAuto .toggle{font-size:12px;justify-content:center;padding:5px 3px;gap:4px}}
 </style>
 </head>
 <body>
@@ -171,6 +177,11 @@
   <!-- 질문 -->
   <section class="card" aria-labelledby="qTitle">
     <div class="card-title"><span id="qTitle" class="grow">질문</span><button class="s" id="qClear" style="display:none">세트 닫기</button></div>
+    <div class="quickAuto" role="group" aria-label="녹음 종료 후 자동 실행"><span>녹음 후 자동</span>
+      <label class="toggle"><span>받아 적기</span><kbd>1</kbd><input type="checkbox" id="autoTr" aria-keyshortcuts="1"></label>
+      <label class="toggle"><span>발음 평가</span><kbd>2</kbd><input type="checkbox" id="autoPa" aria-keyshortcuts="2"></label>
+      <label class="toggle"><span>내 녹음 바로 듣기</span><kbd>3</kbd><input type="checkbox" id="auto" aria-keyshortcuts="3" checked></label>
+    </div>
     <div id="qEmpty">
       <label class="drop" id="qDrop">
         <span style="flex:1">Claude가 만든 <b>질문 음성 파일</b>을 여기에 끌어다 놓거나 고르세요. 질문 사이의 긴 쉼을 기준으로 질문을 하나씩 나눕니다.</span>
@@ -256,12 +267,6 @@
 <dialog id="dlg" aria-labelledby="dlgTitle">
   <div class="dlg-head"><h2 id="dlgTitle">설정</h2><button class="s" id="dlgClose">닫기 (Esc)</button></div>
   <div class="dlg-body">
-    <h3>녹음이 끝나면 자동으로</h3>
-    <div class="toggle-grid">
-      <label class="toggle"><span>받아 적기</span><input type="checkbox" id="autoTr"></label>
-      <label class="toggle"><span>발음 평가</span><input type="checkbox" id="autoPa"></label>
-      <label class="toggle"><span>내 녹음 바로 듣기</span><input type="checkbox" id="auto" checked></label>
-    </div>
     <h3>재생 음량</h3>
     <div class="vrow"><input type="range" id="vol" min="0" max="100" value="40" aria-label="재생 음량"><span class="v" id="volv">40%</span></div>
     <div class="hint">질문 음성과 내 녹음 모두 소리 크기를 같은 수준으로 맞춘 뒤 이 음량으로 재생합니다.</div>
@@ -278,6 +283,7 @@
 
     <h3>단축키</h3>
     <div class="keys">
+      녹음 후 자동 실행 켜기·끄기　<kbd>1</kbd> 받아 적기　<kbd>2</kbd> 발음 평가　<kbd>3</kbd> 내 녹음 바로 듣기<br>
       <kbd>R</kbd> 녹음 시작·멈춤 (질문 세트가 있으면 질문 듣고 바로 녹음) &nbsp; <kbd>Q</kbd> 질문 다시 듣기<br>
       <kbd>Space</kbd> 내 녹음 재생·일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 &nbsp; <kbd>←</kbd><kbd>→</kbd> 1초 이동 &nbsp; <kbd>Esc</kbd> 멈춤<br>
       <kbd>T</kbd> 받아 적기 &nbsp; <kbd>P</kbd> 발음 평가 &nbsp; <kbd>I</kbd> 기록 복사 &nbsp; <kbd>A</kbd> 세트 전체 복사 &nbsp; <kbd>S</kbd> 준비 타이머
@@ -934,6 +940,14 @@ ${pa}`;
     if (dlg.open) return;
     if (e.target.tagName === 'TEXTAREA') return;
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.isComposing && !e.target.isContentEditable) {
+      const digit = /^(?:Digit|Numpad)([123])$/.exec(e.code);
+      if (digit && e.key === digit[1]) {
+        e.preventDefault();
+        if (!e.repeat) $(['autoTr','autoPa','auto'][Number(digit[1])-1]).click();
+        return;
+      }
+    }
     if (e.code === 'KeyS' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) (prepTimer ? prepStop() : prepStart()); }
     else if (e.code === 'KeyR' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); mainAction(); }
     else if (e.code === 'KeyQ' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); again(); }
