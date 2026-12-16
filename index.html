@@ -190,6 +190,8 @@
       <div class="qdots" id="qDots"></div>
       <div class="hint" id="qName" style="margin-top:4px"></div>
     </div>
+    <input class="tinput" type="text" id="qCode" style="margin-top:8px" placeholder="질문 코드(선택): Claude가 준 코드를 붙여 넣으면 세트 전체 복사에 질문 글이 함께 들어갑니다" autocomplete="off" spellcheck="false">
+    <div class="hint" id="qCodeState" style="margin-top:4px"></div>
   </section>
 
   <!-- 녹음 -->
@@ -986,6 +988,24 @@ ${pa}`;
 
   // ---------- 질문 세트 (Claude가 만든 질문 음성) ----------
   // 한 파일에 질문 여러 개가 긴 쉼으로 이어져 있으면, 쉼을 기준으로 질문을 하나씩 나눕니다.
+  // 질문 코드: Claude가 질문 글을 base64로 감싸 준 것. 화면에는 질문 글을 보여 주지 않고, 답한 뒤 복사 기록에만 넣습니다.
+  let codeTexts = null;
+  function decodeQ(raw) {
+    const t = String(raw || '').trim().replace(/^#?q=/, '').replace(/^IQ:/, '').replace(/-/g, '+').replace(/_/g, '/');
+    if (!t) return null;
+    const bin = atob(t), bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const arr = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(arr) || !arr.length || !arr.every((x) => typeof x === 'string')) throw new Error('bad');
+    return arr;
+  }
+  function qText(i) { return qs && qs.texts && qs.texts[i] ? qs.texts[i] : null; }
+  function qLabel(i) { const t = qText(i); return `질문 ${i + 1}` + (t ? `: ${t.replace(/ \(/g, ' [')}` : '') + ` (음성 질문 세트 "${qs.name}")`; }
+  function codeState() {
+    const el = $('qCodeState'); if (!el) return;
+    if (qs && qs.texts) el.textContent = qs.texts.length === qs.segs.length ? `질문 글 ${qs.texts.length}개 연결됨 (답한 뒤 복사할 때만 들어갑니다)` : `질문 글 ${qs.texts.length}개 연결됨 — 음성에서 나눈 질문은 ${qs.segs.length}개라 개수가 다릅니다. 순서대로 맞춰 넣습니다.`;
+    else if (codeTexts) el.textContent = `질문 글 ${codeTexts.length}개를 받았습니다. 질문 음성 파일을 불러오면 연결됩니다.`;
+    else el.textContent = '';
+  }
   let qs = null, pendingQ = null, recQ = null, qSrc = null, asking = false, answerNow = false, lastAsked = null;
   const GAP = 1.2;   // 이 시간(초) 넘게 조용하면 다음 질문으로 봅니다.
   function splitQ(buf) {
@@ -1015,7 +1035,8 @@ ${pa}`;
       let peak = 0; const d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
       stopQ();
-      qs = { id: Date.now(), name: file.name.replace(/\.[^.]+$/, ''), buf, segs, idx: 0, done: new Set(), norm: peak > 0.001 ? Math.min(8, TARGET_PEAK / peak) : 1 };
+      qs = { id: Date.now(), name: file.name.replace(/\.[^.]+$/, ''), buf, segs, idx: 0, done: new Set(), norm: peak > 0.001 ? Math.min(8, TARGET_PEAK / peak) : 1, texts: codeTexts };
+      codeTexts = null; $('qCode').value = ''; codeState();
       lastAsked = null;
       $('qPart2').checked = /part ?2|p2/i.test(file.name);
       renderQ(); recLabel();
@@ -1070,7 +1091,7 @@ ${pa}`;
     const finished = await playQ(i);
     asking = false;
     if (!finished && !answerNow) { recLabel(); setState('질문 재생을 멈췄습니다. R을 누르면 처음부터 다시 듣습니다.'); return; }
-    pendingQ = { set: qs.id, n: i, label: `질문 ${i + 1} (음성 질문 세트 "${qs.name}")` };
+    pendingQ = { set: qs.id, n: i, label: qLabel(i) };
     if (finished && $('qPart2').checked) {
       $('prepAuto').checked = true; prepLeft = PREP; recLabel(); prepStart();
       setState('1분 준비 — 끝나면 알림음 뒤 자동으로 녹음합니다. (R: 바로 녹음)');
@@ -1084,13 +1105,23 @@ ${pa}`;
     const b = $('rec'); b.classList.add('ask'); b.textContent = `질문 ${i + 1} 다시 듣는 중…`;
     const finished = await playQ(i);
     asking = false; recLabel();
-    if (!finished && answerNow) { pendingQ = { set: qs.id, n: i, label: `질문 ${i + 1} (음성 질문 세트 "${qs.name}")` }; qs.idx = i; renderQ(); startRec(); return; }
+    if (!finished && answerNow) { pendingQ = { set: qs.id, n: i, label: qLabel(i) }; qs.idx = i; renderQ(); startRec(); return; }
     setState(qs.done.has(i) && qs.idx !== i ? `다시 들었습니다. 이 질문에 다시 답하려면 ◀로 질문 ${i + 1}에 맞춘 뒤 R을 누르세요.` : '다시 들었습니다. R을 누르면 질문을 듣고 답합니다.');
   }
   $('qAgain').onclick = again;
   $('qPrev').onclick = () => { if (!qs || recording || asking) return; qs.idx = Math.max(0, qs.idx - 1); renderQ(); recLabel(); };
   $('qNext').onclick = () => { if (!qs || recording || asking) return; qs.idx = Math.min(qs.segs.length, qs.idx + 1); renderQ(); recLabel(); };
-  $('qClear').onclick = () => { if (recording) return; stopQ(); qs = null; pendingQ = null; lastAsked = null; renderQ(); recLabel(); setState('질문 세트를 닫았습니다.'); };
+  $('qClear').onclick = () => { if (recording) return; stopQ(); qs = null; pendingQ = null; lastAsked = null; renderQ(); recLabel(); codeState(); setState('질문 세트를 닫았습니다.'); };
+  function takeCode(raw, quiet) {
+    try {
+      const arr = decodeQ(raw); if (!arr) return;
+      if (qs) { qs.texts = arr; $('qCode').value = ''; } else codeTexts = arr;
+      codeState();
+    } catch (e) { if (!quiet) $('qCodeState').textContent = '질문 코드를 읽지 못했습니다. Claude가 준 코드 전체를 그대로 붙여 넣어 주세요.'; }
+  }
+  $('qCode').addEventListener('input', (e) => takeCode(e.target.value));
+  $('qCode').addEventListener('keydown', (e) => e.stopPropagation());
+  if (/^#q=/.test(location.hash)) { takeCode(location.hash, true); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   $('qFile').onchange = (e) => { loadQ(e.target.files[0]); e.target.value = ''; };
   const isAudio = (f) => /^audio\//.test(f.type) || /\.(mp3|wav|m4a|ogg|webm)$/i.test(f.name);
   document.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('qDrop').classList.add('over'); } });
