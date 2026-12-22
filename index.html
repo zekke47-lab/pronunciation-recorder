@@ -181,6 +181,7 @@
       <label class="toggle"><span>받아 적기</span><kbd>1</kbd><input type="checkbox" id="autoTr" aria-keyshortcuts="1"></label>
       <label class="toggle"><span>발음 평가</span><kbd>2</kbd><input type="checkbox" id="autoPa" aria-keyshortcuts="2"></label>
       <label class="toggle"><span>내 녹음 바로 듣기</span><kbd>3</kbd><input type="checkbox" id="auto" aria-keyshortcuts="3" checked></label>
+      <label class="toggle" title="받아 적기가 끝나면 문장만 복사합니다. 스피킹 복습 퀴즈의 IELTS 말하기 탭에서 Ctrl+V로 붙여 넣으세요"><span>문장 자동 복사</span><kbd>4</kbd><input type="checkbox" id="autoCp" aria-keyshortcuts="4" checked></label>
     </div>
     <div id="qEmpty">
       <label class="drop" id="qDrop">
@@ -237,7 +238,7 @@
         <button class="tab" data-pane="paneList" role="tab">녹음 목록 <span id="listCount" class="hint"></span></button>
       </div>
       <div class="pane" id="paneTr">
-        <div class="row"><button class="s" id="trBtn">받아 적기 (T)</button><span class="tr-note" id="trState"></span></div>
+        <div class="row"><button class="s" id="trBtn">받아 적기 (T)</button><button class="s" id="cpBtn">문장만 복사 (C)</button><span class="tr-note" id="trState"></span></div>
         <div class="tr" id="tr"></div>
         <div class="tr-note" id="trLegend" style="display:none">단어를 누르면 그 단어부터 재생합니다. 밑줄 <span class="mid">주황</span>·<span class="bad">빨강</span> = 기계가 알아듣기 애매했던 단어</div>
         <div class="anal" id="anal"></div>
@@ -283,10 +284,10 @@
 
     <h3>단축키</h3>
     <div class="keys">
-      녹음 후 자동 실행 켜기·끄기　<kbd>1</kbd> 받아 적기　<kbd>2</kbd> 발음 평가　<kbd>3</kbd> 내 녹음 바로 듣기<br>
+      녹음 후 자동 실행 켜기·끄기　<kbd>1</kbd> 받아 적기　<kbd>2</kbd> 발음 평가　<kbd>3</kbd> 내 녹음 바로 듣기　<kbd>4</kbd> 문장 자동 복사<br>
       <kbd>R</kbd> 녹음 시작·멈춤 (질문 세트가 있으면 질문 듣고 바로 녹음) &nbsp; <kbd>Q</kbd> 질문 다시 듣기<br>
       <kbd>Space</kbd> 내 녹음 재생·일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 &nbsp; <kbd>←</kbd><kbd>→</kbd> 1초 이동 &nbsp; <kbd>Esc</kbd> 멈춤<br>
-      <kbd>T</kbd> 받아 적기 &nbsp; <kbd>P</kbd> 발음 평가 &nbsp; <kbd>I</kbd> 기록 복사 &nbsp; <kbd>A</kbd> 세트 전체 복사 &nbsp; <kbd>S</kbd> 준비 타이머
+      <kbd>T</kbd> 받아 적기 &nbsp; <kbd>C</kbd> 문장만 복사 &nbsp; <kbd>P</kbd> 발음 평가 &nbsp; <kbd>I</kbd> 기록 복사 &nbsp; <kbd>A</kbd> 세트 전체 복사 &nbsp; <kbd>S</kbd> 준비 타이머
     </div>
     <div class="hint" style="margin-top:10px">녹음은 파일로 저장되지 않습니다. 창을 닫으면 모두 사라집니다. 키는 이 컴퓨터의 브라우저 안에만 저장됩니다.</div>
   </div>
@@ -562,6 +563,20 @@
   };
   $('autoTr').addEventListener('change', (e) => { try { localStorage.setItem('rec_autotr', e.target.checked ? '1' : '0'); } catch (x) {} });
 
+  // ---------- 문장만 복사: 스피킹 복습 퀴즈(Claude)의 IELTS 말하기 탭에 붙여 넣는 용도 ----------
+  try { $('autoCp').checked = localStorage.getItem('rec_autocp') !== '0'; } catch (e) {}
+  $('autoCp').addEventListener('change', (e) => { try { localStorage.setItem('rec_autocp', e.target.checked ? '1' : '0'); } catch (x) {} });
+  let cpWait = null;
+  async function copySay(it, auto) {
+    const t = it && it.text ? it.text.replace(/\s+/g, ' ').trim() : '';
+    if (!t) { $('trState').textContent = '먼저 받아 적기(T)를 해 주세요.'; return; }
+    cpWait = null;
+    try { await navigator.clipboard.writeText(t); $('trState').textContent = '문장을 복사했습니다. 퀴즈 화면에서 Ctrl+V를 누르세요.'; }
+    catch (e) { if (auto) cpWait = it; $('trState').textContent = auto ? '다른 창을 보고 있어 복사하지 못했습니다. 이 창으로 돌아오면 바로 복사합니다.' : '복사하지 못했습니다. 창을 한 번 클릭한 뒤 다시 눌러 주세요.'; }
+  }
+  $('cpBtn').onclick = () => copySay(items[curIdx]);
+  window.addEventListener('focus', () => { if (cpWait) copySay(cpWait, true); });
+
   let trBusy = false;
   async function transcribe(i) {
     const it = typeof i === 'number' ? items[i] : i;
@@ -589,6 +604,7 @@
       it.text = j.text || '';
       it.words = (j.words || []).filter((w) => w.type === 'word');
       $('trState').textContent = it.words.length ? '' : '알아들은 말이 없습니다.';
+      if (it.words.length && $('autoCp').checked && !it.q) copySay(it, true);   // 질문 세트로 녹음한 답은 '기록 복사'를 쓰므로 자동 복사하지 않음
     } catch (e) {
       $('trState').textContent = e.message && !/Failed to fetch/i.test(e.message) ? e.message : '일레븐랩스에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
     } finally {
@@ -941,10 +957,10 @@ ${pa}`;
     if (e.target.tagName === 'TEXTAREA') return;
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
     if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.isComposing && !e.target.isContentEditable) {
-      const digit = /^(?:Digit|Numpad)([123])$/.exec(e.code);
+      const digit = /^(?:Digit|Numpad)([1234])$/.exec(e.code);
       if (digit && e.key === digit[1]) {
         e.preventDefault();
-        if (!e.repeat) $(['autoTr','autoPa','auto'][Number(digit[1])-1]).click();
+        if (!e.repeat) $(['autoTr','autoPa','auto','autoCp'][Number(digit[1])-1]).click();
         return;
       }
     }
@@ -952,6 +968,7 @@ ${pa}`;
     else if (e.code === 'KeyR' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); mainAction(); }
     else if (e.code === 'KeyQ' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); again(); }
     else if (e.code === 'KeyT' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) { showTab('paneTr'); transcribe(curIdx); } }
+    else if (e.code === 'KeyC' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) copySay(items[curIdx]); }
     else if (e.code === 'KeyP' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) { showTab('panePa'); assess(curIdx); } }
     else if (e.code === 'KeyI' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) ielts(curIdx); }
     else if (e.code === 'KeyA' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) ieltsAll(); }
