@@ -189,7 +189,7 @@
         <span class="s" style="display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid #dcd3c0;border-radius:8px;background:#f4efe2;font-weight:600;color:var(--ink)">파일 고르기</span>
         <input type="file" id="qFile" accept="audio/*" hidden>
       </label>
-      <input class="tinput" type="text" id="ieQ" style="margin-top:8px" placeholder="질문 음성 없이 할 때: 질문이나 큐카드 첫 줄을 적어 두면 기록에 함께 복사됩니다" autocomplete="off">
+      <input class="tinput" type="text" id="ieQ" style="margin-top:8px" aria-label="질문이나 연습할 문장" placeholder="질문 음성 없이 할 때: 질문이나 큐카드 첫 줄을 적어 두면 기록에 함께 복사됩니다" autocomplete="off">
     </div>
     <div id="qSet" style="display:none">
       <div class="qline">
@@ -1153,6 +1153,33 @@ ${pa}`;
   $('qCode').addEventListener('input', (e) => takeCode(e.target.value));
   $('qCode').addEventListener('keydown', (e) => e.stopPropagation());
   if (/^#q=/.test(location.hash)) { takeCode(location.hash, true); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+
+  // ---------- 스피킹 복습 퀴즈에서 온 문장(#say=…): 질문 칸에 넣기 ----------
+  // 앱이 열려 있으면 새 창 대신 그 앱 창이 문장을 받음. 앱 창이 새로 고쳐지지 않으므로 녹음 목록도 남음
+  const isApp = matchMedia('(display-mode: standalone)').matches;
+  const sayCh = 'BroadcastChannel' in window ? new BroadcastChannel('rec-say') : null;
+  function putSay(text) {
+    $('ieQ').value = text;
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // R 단축키를 바로 쓸 수 있게
+    if (!recording) setState(qs ? '문장이 들어왔지만 질문 세트가 열려 있습니다. 세트 닫기를 누른 뒤 녹음하세요.' : '퀴즈 문장이 들어왔습니다. R을 눌러 영어로 말하세요.');
+  }
+  function takeSay(url) {
+    let text = '';
+    try { const h = new URL(url, location.href).hash; if (h.startsWith('#say=')) text = decodeURIComponent(h.slice(5)).replace(/\s+/g, ' ').trim().slice(0, 300); } catch (e) {}
+    if (!text) return;
+    putSay(text);
+    if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (sayCh && !isApp) sayCh.postMessage({ say: text });
+  }
+  if (sayCh) sayCh.onmessage = (e) => {
+    const d = e.data || {};
+    if (typeof d.say === 'string' && isApp) { putSay(d.say.slice(0, 300)); sayCh.postMessage({ got: true }); }
+    else if (d.got && !isApp && !recording && !items.length) { $('ieQ').value = ''; setState('열려 있는 발음 녹음기 앱에 문장을 넣었습니다. 앱 창에서 R을 누르세요. 이 탭은 닫아도 됩니다.'); window.close(); }
+  };
+  takeSay(location.href);
+  window.addEventListener('hashchange', () => takeSay(location.href));
+  if ('launchQueue' in window) window.launchQueue.setConsumer((p) => { if (p && p.targetURL) takeSay(p.targetURL); });
+
   $('qFile').onchange = (e) => { loadQ(e.target.files[0]); e.target.value = ''; };
   const isAudio = (f) => /^audio\//.test(f.type) || /\.(mp3|wav|m4a|ogg|webm)$/i.test(f.name);
   document.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('qDrop').classList.add('over'); } });
