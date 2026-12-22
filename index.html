@@ -1169,12 +1169,15 @@ ${pa}`;
     if (!text) return;
     putSay(text);
     if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-    if (sayCh && !isApp) sayCh.postMessage({ say: text });
+    if (sayCh) sayCh.postMessage({ say: text, app: isApp });
   }
+  // 녹음기는 하나만 남김: 앱 창이 있으면 앱이 문장을 받고 새 탭이 닫힘. 앱 창이 없으면 새 탭이 남고 예전 탭이 닫힘(녹음 중이거나 질문 세트가 열린 창은 닫지 않음)
   if (sayCh) sayCh.onmessage = (e) => {
     const d = e.data || {};
-    if (typeof d.say === 'string' && isApp) { putSay(d.say.slice(0, 300)); sayCh.postMessage({ got: true }); }
-    else if (d.got && !isApp && !recording && !items.length) { $('ieQ').value = ''; setState('열려 있는 발음 녹음기 앱에 문장을 넣었습니다. 앱 창에서 R을 누르세요. 이 탭은 닫아도 됩니다.'); window.close(); }
+    if (typeof d.say === 'string') {
+      if (isApp && !d.app) { putSay(d.say.slice(0, 300)); sayCh.postMessage({ got: true }); }
+      else if (!recording && !asking && !qs) { setState('새로 연 녹음기로 옮겼습니다. 이 창은 닫아도 됩니다.'); window.close(); }
+    } else if (d.got && !isApp && !recording && !asking && !qs) { $('ieQ').value = ''; setState('열려 있는 발음 녹음기 앱에 문장을 넣었습니다. 앱 창에서 R을 누르세요. 이 탭은 닫아도 됩니다.'); window.close(); }
   };
   takeSay(location.href);
   window.addEventListener('hashchange', () => takeSay(location.href));
