@@ -899,18 +899,18 @@ ${pa}`;
     ['Russell', 'ZauUyVXAz5znrgRuElJ5'], ['Megan', 'mWqiTfcp72MprLxlUR8h'], ['Miller', 'LqjR4QJsOGRupILa9AZ3'], ['John Lopez', '1FjHnCuIqiU0qokcgYFN'], ['JaceD', 'BZEwlCC0py3PMJmvheka'], ['Kyle', 'GhkQkxbimoIykF4iGYqh'],
     ['SAMI Real', 'O4cGUVdAocn0z4EpQ9yF'], ['Liza', 'bb2q8Tox15YHJ7ceE9tu'], ['Jay', 'i6S6CIcYq8fNKWDvqj8P'], ['Midwest John', 'j0jBf06B5YHDbCWVmlmr'], ['Ashton', 'ug7mg45jVbzgYHpQBrw5'], ['Jessa', 'yj30vwTGJxSHezdAGsv9']];
   const badVoice = new Set(), sayCache = new Map();
-  let saySrc = null, sayRun = 0, saidText = '', saidVoice = null;
+  let saySrc = null, sayRun = 0, saidText = '', saidVoice = null, goodKey = '';   // goodKey: 음성 만들기가 된 키를 다음부터 먼저 씀
   const vSay = (t) => { $('vState').textContent = t; };
   function stopSay() { sayRun++; if (saySrc) { const x = saySrc; saySrc = null; try { x.stop(); } catch (e) {} } }
   async function sayFetch(text, id) {
     const k = id + '|' + text; if (sayCache.has(k)) return sayCache.get(k);
     // 녹음기 키에 음성 만들기 권한이 없으면, 같은 브라우저에 저장된 Tide 키로 한 번 더 시도
     let tide = ''; try { tide = localStorage.getItem('ieltsTide:local:elevenKey') || ''; } catch (e) {}
-    const keys = [...new Set([apiKey, tide].filter(Boolean))]; if (!keys.length) throw { msg: '설정에 일레븐랩스 키를 먼저 넣어 주세요.' };
+    const keys = [...new Set([goodKey, apiKey, tide].filter((x) => x && (x === apiKey || x === tide)))]; if (!keys.length) throw { msg: '설정에 일레븐랩스 키를 먼저 넣어 주세요.' };
     let r, why = '';
     for (const key of keys) {
       r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + id + '?output_format=mp3_44100_128', { method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ text, model_id: 'eleven_v3_conversational' }) });
-      if (r.ok) { const b = await r.arrayBuffer(); if (sayCache.size > 40) sayCache.delete(sayCache.keys().next().value); sayCache.set(k, b); return b; }
+      if (r.ok) { goodKey = key; const b = await r.arrayBuffer(); if (sayCache.size > 40) sayCache.delete(sayCache.keys().next().value); sayCache.set(k, b); return b; }
       try { const j = await r.json(); why = JSON.stringify(j.detail || j); } catch (e) { why = ''; }
       if (r.status !== 401 && r.status !== 403) break;
     }
