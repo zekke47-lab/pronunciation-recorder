@@ -156,6 +156,7 @@
   kbd { background: #f8f4ea; border: 1px solid #d9d0bf; border-radius: 4px; padding: 0 5px; font-family: inherit; }
 
   @media (prefers-reduced-motion: reduce) { .rec.on { animation: none; } .meter i { transition: none; } }
+.sayRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.sayRow span{flex:1 1 160px;font-size:12px;color:var(--muted)}
 .quickAuto{display:flex;align-items:center;gap:6px;margin-bottom:9px;font-size:12px;color:var(--muted);font-weight:600}
 .quickAuto .toggle{flex:1 0 auto;min-height:34px;gap:6px;padding:5px 9px;color:var(--ink);border-radius:8px}
 .quickAuto kbd{margin-left:auto;font-size:11px;color:var(--muted)}
@@ -189,7 +190,8 @@
         <span class="s" style="display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid #dcd3c0;border-radius:8px;background:#f4efe2;font-weight:600;color:var(--ink)">파일 고르기</span>
         <input type="file" id="qFile" accept="audio/*" hidden>
       </label>
-      <input class="tinput" type="text" id="ieQ" style="margin-top:8px" aria-label="질문이나 연습할 문장" placeholder="질문 음성 없이 할 때: 질문이나 큐카드 첫 줄을 적어 두면 기록에 함께 복사됩니다" autocomplete="off">
+      <input class="tinput" type="text" id="ieQ" style="margin-top:8px" aria-label="질문이나 연습할 문장" placeholder="문장을 붙여 넣으면 바로 읽어 줍니다 (기록에도 함께 복사됨)" autocomplete="off">
+      <div class="sayRow"><button class="s" id="vBtn">다른 목소리로 듣기 (V)</button><button class="s" id="vAgain" disabled>같은 목소리로 다시 (Q)</button><span id="vState" role="status"></span></div>
     </div>
     <div id="qSet" style="display:none">
       <div class="qline">
@@ -286,6 +288,7 @@
     <div class="keys">
       녹음 후 자동 실행 켜기·끄기　<kbd>1</kbd> 받아 적기　<kbd>2</kbd> 발음 평가　<kbd>3</kbd> 내 녹음 바로 듣기　<kbd>4</kbd> 문장 자동 복사<br>
       <kbd>R</kbd> 녹음 시작·멈춤 (질문 세트가 있으면 질문 듣고 바로 녹음) &nbsp; <kbd>Q</kbd> 질문 다시 듣기<br>
+      <kbd>V</kbd> 적은 문장을 다른 목소리로 듣기 &nbsp; <kbd>Q</kbd> 같은 목소리로 다시 (질문 세트가 없을 때)<br>
       <kbd>Space</kbd> 내 녹음 재생·일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 &nbsp; <kbd>←</kbd><kbd>→</kbd> 1초 이동 &nbsp; <kbd>Esc</kbd> 멈춤<br>
       <kbd>T</kbd> 받아 적기 &nbsp; <kbd>C</kbd> 문장만 복사 &nbsp; <kbd>P</kbd> 발음 평가 &nbsp; <kbd>I</kbd> 기록 복사 &nbsp; <kbd>A</kbd> 세트 전체 복사 &nbsp; <kbd>S</kbd> 준비 타이머
     </div>
@@ -890,6 +893,60 @@ ${pa}`;
     catch (e) { $('ieState').textContent = '복사하지 못했습니다. 창을 한 번 클릭한 뒤 다시 눌러 주세요.'; }
   }
 
+  // ---------- 적은 문장 듣기: 일레븐랩스 v3 Conversational, 목소리는 매번 무작위 ----------
+  // 붙여 넣기·Enter는 바로 재생. 퀴즈에서 온 한국어 문장은 크레딧을 아끼려고 V를 눌렀을 때만 읽음
+  const VOICES = [['Alex', 'XSEbST9C8O9JR8NfV4du'], ['Alexandra', '3dzJXoCYueSQiptQ6euE'], ['Danielle', '3dFvxgatkQD7GURadL7Y'], ['Andrew', '0d69w251mkAsBeYT9IKf'], ['James Russell', '9Ijd989powIppajDYWI8'], ['Adam Baruch', 'Yy9hdn23JDNfhVPIWlHY'],
+    ['Russell', 'ZauUyVXAz5znrgRuElJ5'], ['Megan', 'mWqiTfcp72MprLxlUR8h'], ['Miller', 'LqjR4QJsOGRupILa9AZ3'], ['John Lopez', '1FjHnCuIqiU0qokcgYFN'], ['JaceD', 'BZEwlCC0py3PMJmvheka'], ['Kyle', 'GhkQkxbimoIykF4iGYqh'],
+    ['SAMI Real', 'O4cGUVdAocn0z4EpQ9yF'], ['Liza', 'bb2q8Tox15YHJ7ceE9tu'], ['Jay', 'i6S6CIcYq8fNKWDvqj8P'], ['Midwest John', 'j0jBf06B5YHDbCWVmlmr'], ['Ashton', 'ug7mg45jVbzgYHpQBrw5'], ['Jessa', 'yj30vwTGJxSHezdAGsv9']];
+  const badVoice = new Set(), sayCache = new Map();
+  let saySrc = null, sayRun = 0, saidText = '', saidVoice = null;
+  const vSay = (t) => { $('vState').textContent = t; };
+  function stopSay() { sayRun++; if (saySrc) { const x = saySrc; saySrc = null; try { x.stop(); } catch (e) {} } }
+  async function sayFetch(text, id) {
+    const k = id + '|' + text; if (sayCache.has(k)) return sayCache.get(k);
+    // 녹음기 키에 음성 만들기 권한이 없으면, 같은 브라우저에 저장된 Tide 키로 한 번 더 시도
+    let tide = ''; try { tide = localStorage.getItem('ieltsTide:local:elevenKey') || ''; } catch (e) {}
+    const keys = [...new Set([apiKey, tide].filter(Boolean))]; if (!keys.length) throw { msg: '설정에 일레븐랩스 키를 먼저 넣어 주세요.' };
+    let r, why = '';
+    for (const key of keys) {
+      r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + id + '?output_format=mp3_44100_128', { method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ text, model_id: 'eleven_v3_conversational' }) });
+      if (r.ok) { const b = await r.arrayBuffer(); if (sayCache.size > 40) sayCache.delete(sayCache.keys().next().value); sayCache.set(k, b); return b; }
+      try { const j = await r.json(); why = JSON.stringify(j.detail || j); } catch (e) { why = ''; }
+      if (r.status !== 401 && r.status !== 403) break;
+    }
+    if (/quota|credit/i.test(why)) throw { msg: '일레븐랩스 크레딧이 모자랍니다.' };
+    if (r.status === 429) throw { msg: '요청이 몰렸습니다. 잠시 뒤 다시 눌러 주세요.' };
+    if (/voice/i.test(why) && !/permission/i.test(why)) throw { voice: true };
+    if (r.status === 401 || r.status === 403) throw { msg: '키에 음성 만들기(Text to Speech) 권한이 없습니다. 일레븐랩스 키 설정에서 켜 주세요.' };
+    throw { msg: '음성을 만들지 못했습니다 (' + r.status + ').' };
+  }
+  async function speak(voice) {
+    if (recording) return;
+    const text = $('ieQ').value.replace(/\s+/g, ' ').trim();
+    if (!text) { vSay('문장을 먼저 넣어 주세요.'); return; }
+    if (text.length > 600) { vSay('문장이 너무 깁니다. 600자까지 읽을 수 있습니다.'); return; }
+    if (asking) return;
+    stopPlay(); stopQ(); const run = sayRun;
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume();
+      for (let n = 0; n < 4; n++) {
+        const pool = VOICES.filter((v) => !badVoice.has(v[1]) && (!saidVoice || v[1] !== saidVoice[1]));
+        const v = voice || pool[Math.floor(Math.random() * pool.length)]; if (!v) break;
+        vSay('음성을 만드는 중…');
+        let raw; try { raw = await sayFetch(text, v[1]); } catch (e) { if (e && e.voice && !voice) { badVoice.add(v[1]); continue; } throw e; }
+        const buf = await ctx.decodeAudioData(raw.slice(0));
+        if (run !== sayRun || recording) return;
+        const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.6 * vol.value / 100; src.buffer = buf; src.connect(g).connect(ctx.destination);
+        saySrc = src; saidText = text; saidVoice = v; $('vAgain').disabled = false; vSay('목소리: ' + v[0]);
+        src.onended = () => { if (saySrc === src) saySrc = null; }; src.start(); return;
+      }
+      vSay('쓸 수 있는 목소리를 찾지 못했습니다. 다시 눌러 주세요.');
+    } catch (e) { if (run === sayRun) vSay((e && e.msg) || '음성을 만들지 못했습니다. 인터넷 연결을 확인해 주세요.'); }
+  }
+  const sayAgain = () => { if (saidVoice) speak(saidVoice); else speak(); };
+  $('vBtn').onclick = () => speak(); $('vAgain').onclick = sayAgain;
+  $('ieQ').addEventListener('paste', () => setTimeout(() => { $('ieQ').blur(); speak(); }, 0));
+
   // ---------- Part 2 준비 타이머 (1분) ----------
   const PREP = 60;
   let prepLeft = PREP, prepTimer = 0, prepEnd = 0;
@@ -941,7 +998,10 @@ ${pa}`;
   $('prepReset').onclick = () => { prepStop(); prepLeft = PREP; showClock(); $('prepBtn').textContent = '▶ 준비 시작 (S)'; };
   showClock();
   $('ieBtn').onclick = () => ielts(curIdx);
-  $('ieQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ielts(curIdx); } });
+  $('ieQ').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault(); if ($('ieQ').value.trim() && $('ieQ').value.trim() !== saidText) { $('ieQ').blur(); speak(); } else ielts(curIdx);
+  });
 
   // R(또는 큰 버튼): 녹음 중이면 멈춤 / 질문 듣는 중이면 바로 답하기 / 준비 중이면 바로 녹음 / 질문 세트가 있으면 질문 듣고 녹음
   function mainAction() {
@@ -966,7 +1026,8 @@ ${pa}`;
     }
     if (e.code === 'KeyS' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) (prepTimer ? prepStop() : prepStart()); }
     else if (e.code === 'KeyR' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); mainAction(); }
-    else if (e.code === 'KeyQ' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); again(); }
+    else if (e.code === 'KeyQ' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (qs) again(); else sayAgain(); }
+    else if (e.code === 'KeyV' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) speak(); }
     else if (e.code === 'KeyT' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) { showTab('paneTr'); transcribe(curIdx); } }
     else if (e.code === 'KeyC' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) copySay(items[curIdx]); }
     else if (e.code === 'KeyP' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) { showTab('panePa'); assess(curIdx); } }
@@ -984,7 +1045,7 @@ ${pa}`;
       const to = posNow() + (e.code === 'ArrowRight' ? 1 : -1);
       if (playing) play(curIdx, to); else { lastPos = Math.max(0, Math.min(items[curIdx].len, to)); drawWave(); }
     }
-    else if (e.code === 'Escape') { stopPlay(); if (asking) stopQ(); }
+    else if (e.code === 'Escape') { stopPlay(); stopSay(); if (asking) stopQ(); }
   });
   // 버튼에 포커스가 남아 Space가 버튼 클릭으로 두 번 눌리지 않게 합니다.
   document.addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); }, true);
@@ -1097,7 +1158,7 @@ ${pa}`;
     const b = $('rec'); b.classList.remove('ask');
     b.textContent = qs && qs.idx < qs.segs.length ? `▶ 질문 ${qs.idx + 1} 듣고 답하기 (R)` : '● 녹음 시작 (R)';
   }
-  function stopQ() { if (qSrc) { const s = qSrc; qSrc = null; try { s.stop(); } catch (e) {} } }
+  function stopQ() { stopSay(); if (qSrc) { const s = qSrc; qSrc = null; try { s.stop(); } catch (e) {} } }
   function playQ(i) {
     return new Promise((ok) => {
       const sg = qs.segs[i];
