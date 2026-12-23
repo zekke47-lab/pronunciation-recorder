@@ -1359,7 +1359,7 @@ ${pa}`;
     const t = lkLive() ? task : null, T = $('stT'); T.textContent = ''; $('stQ').textContent = '';
     const tag = (x) => x && T.append(elx('span', '', x));
     $('dSay').disabled = $('dFix').disabled = !t; $('undoBtn').disabled = !t || !t.undo || !!t.saving;
-    { const v = (t && t.st) || [0, 0, 0], B = $('stats').querySelectorAll('b'); [0, 1, 2].forEach((k) => { B[k].textContent = v[k]; }); $('stBar').style.width = (Number(v[0]) ? v[1] / v[0] * 100 : 0) + '%'; $('stMore').textContent = v.length > 3 ? `새 카드 ${v[3]} · 다시 ${v[4]} · 복습 ${v[5]}` : ''; }
+    { const v = (t && t.st) || [0, 0, 0], B = $('stats').querySelectorAll('b'); [0, 1, 2].forEach((k) => { B[k].textContent = v[k]; }); $('stBar').style.width = (Number(v[0]) ? v[1] / v[0] * 100 : 0) + '%'; $('stMore').textContent = v.length > 3 ? (t.late ? `밀린 복습 ${t.late} · ` : '') + `새 카드 ${v[3]} · 다시 ${v[4]} · 복습 ${v[5]}` : ''; }
     if (t) [['dSay', 'say'], ['dFix', 'fix']].forEach(([id, k]) => { $(id).setAttribute('aria-pressed', String(t.kind === k)); $(id).lastElementChild.textContent = (t.n && t.n[k]) || ''; });
     if (!t) {
       $('stQ').textContent = cue ? cue.q : '';
