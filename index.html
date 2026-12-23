@@ -156,6 +156,7 @@
   kbd { background: #f8f4ea; border: 1px solid #d9d0bf; border-radius: 4px; padding: 0 5px; font-family: inherit; }
 
   @media (prefers-reduced-motion: reduce) { .rec.on { animation: none; } .meter i { transition: none; } }
+.cueKo{margin-top:8px;font-size:16px;font-weight:600;line-height:1.5}.cueKo small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
 .sayRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.sayRow span{flex:1 1 160px;font-size:12px;color:var(--muted)}
 .quickAuto{display:flex;align-items:center;gap:6px;margin-bottom:9px;font-size:12px;color:var(--muted);font-weight:600}
 .quickAuto .toggle{flex:1 0 auto;min-height:34px;gap:6px;padding:5px 9px;color:var(--ink);border-radius:8px}
@@ -191,6 +192,7 @@
         <input type="file" id="qFile" accept="audio/*" hidden>
       </label>
       <input class="tinput" type="text" id="ieQ" style="margin-top:8px" aria-label="질문이나 연습할 문장" placeholder="문장을 붙여 넣으면 바로 읽어 줍니다 (기록에도 함께 복사됨)" autocomplete="off">
+      <div class="cueKo" id="cueKo" hidden></div>
       <div class="sayRow"><button class="s" id="vBtn">다른 목소리로 듣기 (V)</button><button class="s" id="vAgain" disabled>같은 목소리로 다시 (Q)</button><span id="vState" role="status"></span></div>
     </div>
     <div id="qSet" style="display:none">
@@ -287,7 +289,7 @@
     <h3>단축키</h3>
     <div class="keys">
       녹음 후 자동 실행 켜기·끄기　<kbd>1</kbd> 받아 적기　<kbd>2</kbd> 발음 평가　<kbd>3</kbd> 내 녹음 바로 듣기　<kbd>4</kbd> 문장 자동 복사<br>
-      <kbd>R</kbd> 녹음 시작·멈춤 (질문 세트가 있으면 질문 듣고 바로 녹음) &nbsp; <kbd>Q</kbd> 질문 다시 듣기<br>
+      <kbd>R</kbd> 녹음 시작·멈춤 (질문 세트나 퀴즈 질문이 있으면 질문 듣고 바로 녹음) &nbsp; <kbd>Q</kbd> 질문 다시 듣기<br>
       <kbd>V</kbd> 적은 문장을 다른 목소리로 듣기 &nbsp; <kbd>Q</kbd> 같은 목소리로 다시 (질문 세트가 없을 때)<br>
       <kbd>Space</kbd> 내 녹음 재생·일시정지 &nbsp; <kbd>Enter</kbd> 처음부터 &nbsp; <kbd>←</kbd><kbd>→</kbd> 1초 이동 &nbsp; <kbd>Esc</kbd> 멈춤<br>
       <kbd>T</kbd> 받아 적기 &nbsp; <kbd>C</kbd> 문장만 복사 &nbsp; <kbd>P</kbd> 발음 평가 &nbsp; <kbd>I</kbd> 기록 복사 &nbsp; <kbd>A</kbd> 세트 전체 복사 &nbsp; <kbd>S</kbd> 준비 타이머
@@ -901,7 +903,8 @@ ${pa}`;
   const badVoice = new Set(), sayCache = new Map();
   let saySrc = null, sayRun = 0, saidText = '', saidVoice = null, goodKey = '';   // goodKey: 음성 만들기가 된 키를 다음부터 먼저 씀
   const vSay = (t) => { $('vState').textContent = t; };
-  function stopSay() { sayRun++; if (saySrc) { const x = saySrc; saySrc = null; try { x.stop(); } catch (e) {} } }
+  let cueStop = null;   // 퀴즈 질문을 듣는 중에 멈추면 불림
+  function stopSay() { sayRun++; if (cueStop) { const f = cueStop; cueStop = null; f(); } if (saySrc) { const x = saySrc; saySrc = null; try { x.stop(); } catch (e) {} } }
   async function sayFetch(text, id) {
     const k = id + '|' + text; if (sayCache.has(k)) return sayCache.get(k);
     // 녹음기 키에 음성 만들기 권한이 없으면, 같은 브라우저에 저장된 Tide 키로 한 번 더 시도
@@ -926,6 +929,7 @@ ${pa}`;
     if (!text) { vSay('문장을 먼저 넣어 주세요.'); return; }
     if (text.length > 600) { vSay('문장이 너무 깁니다. 600자까지 읽을 수 있습니다.'); return; }
     if (asking) return;
+    const mine = cue && cue.q === text;
     stopPlay(); stopQ(); const run = sayRun;
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume();
@@ -935,6 +939,7 @@ ${pa}`;
         vSay('음성을 만드는 중…');
         let raw; try { raw = await sayFetch(text, v[1]); } catch (e) { if (e && e.voice && !voice) { badVoice.add(v[1]); continue; } throw e; }
         const buf = await ctx.decodeAudioData(raw.slice(0));
+        if (mine) cuePut(text, raw);   // 다른 목소리로 바꾸면 다음부터 그 목소리로 들려줌
         if (run !== sayRun || recording) return;
         const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.6 * vol.value / 100; src.buffer = buf; src.connect(g).connect(ctx.destination);
         saySrc = src; saidText = text; saidVoice = v; $('vAgain').disabled = false; vSay('목소리: ' + v[0]);
@@ -943,6 +948,63 @@ ${pa}`;
       vSay('쓸 수 있는 목소리를 찾지 못했습니다. 다시 눌러 주세요.');
     } catch (e) { if (run === sayRun) vSay((e && e.msg) || '음성을 만들지 못했습니다. 인터넷 연결을 확인해 주세요.'); }
   }
+
+  // ---------- 퀴즈 질문 듣고 바로 녹음 ----------
+  // cue: 퀴즈에서 온 시험 질문(q)과 말할 한국어 문장(ko). 한 번 만든 질문 음성은 브라우저에 저장해 크레딧을 다시 쓰지 않음
+  const cueKey = (t) => 'https://say-q.local/?t=' + encodeURIComponent(t);
+  async function cuePut(t, raw) { try { await (await caches.open('say-q')).put(cueKey(t), new Response(raw.slice(0))); } catch (e) {} }
+  async function cueAudio(t) {
+    try { const h = await (await caches.open('say-q')).match(cueKey(t)); if (h) return await h.arrayBuffer(); } catch (e) {}
+    for (let n = 0; n < 4; n++) {
+      const pool = VOICES.filter((v) => !badVoice.has(v[1])), v = pool[Math.floor(Math.random() * pool.length)]; if (!v) break;
+      try { const raw = await sayFetch(t, v[1]); cuePut(t, raw); return raw; } catch (e) { if (e && e.voice) { badVoice.add(v[1]); continue; } throw e; }
+    }
+    throw { msg: '쓸 수 있는 목소리를 찾지 못했습니다.' };
+  }
+  function setCue(c) {
+    cue = c; $('cueKo').hidden = !c; $('cueKo').textContent = '';
+    if (c) { const h = document.createElement('small'); h.textContent = '영어로 말할 문장'; $('cueKo').append(h, c.ko); }
+    if (!recording && !asking) recLabel();
+  }
+  const cueOn = () => !!cue && !cue.mute && !qs;
+  async function askCue() {
+    if (!cueOn() || asking || recording) return;
+    const c = cue; asking = true; answerNow = false; stopPlay();
+    const b = $('rec'); b.classList.add('ask'); b.textContent = '질문 듣는 중… (R: 바로 답하기)';
+    setState('질문을 듣고 있습니다. 끝나면 바로 녹음이 시작됩니다. (Esc: 취소)');
+    let finished = false, err = '';
+    if (!(await ensureMic())) { asking = false; recLabel(); return; }
+    if (!answerNow) {
+      stopQ();
+      const stopped = new Promise((ok) => { cueStop = () => ok(false); });
+      const heard = (async () => {
+        const run = sayRun, buf = await ctx.decodeAudioData((await cueAudio(c.q)).slice(0));
+        if (run !== sayRun) return false;
+        if (ctx.state === 'suspended') await ctx.resume();
+        if (run !== sayRun) return false;
+        return new Promise((ok) => {
+          const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.6 * vol.value / 100; src.buffer = buf; src.connect(g).connect(ctx.destination);
+          saySrc = src; src.onended = () => { if (saySrc === src) saySrc = null; ok(run === sayRun); }; src.start();
+        });
+      })();
+      heard.catch(() => {});
+      try { finished = await Promise.race([heard, stopped]); } catch (e) { err = (e && e.msg) || '음성을 만들지 못했습니다.'; }
+      cueStop = null;
+    }
+    asking = false;
+    if (err && !answerNow) { c.mute = true; recLabel(); setState(err + ' 화면의 질문을 읽고 R을 누르면 바로 녹음합니다.'); return; }
+    if (!finished && !answerNow) { recLabel(); setState('질문 재생을 멈췄습니다. R을 누르면 처음부터 다시 듣습니다.'); return; }
+    pendingQ = { set: null, n: null, label: c.q };
+    setTimeout(() => { if (!recording && pendingQ) startRec(); }, finished ? 250 : 0);
+  }
+  // 퀴즈에서 넘어오면 R을 다시 누르지 않아도 바로 질문을 들려줌. 브라우저가 자동 재생을 막으면 R을 기다림
+  async function autoCue() {
+    const c = cue; if (!c || !cueOn() || asking || recording || document.visibilityState !== 'visible') return;
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 500))]);
+    if (cue === c && ctx.state === 'running') askCue();
+  }
+  $('ieQ').addEventListener('input', () => { if (cue) setCue(null); });   // 질문 칸을 직접 고치면 퀴즈 질문이 아님
   const sayAgain = () => { if (saidVoice) speak(saidVoice); else speak(); };
   $('vBtn').onclick = () => speak(); $('vAgain').onclick = sayAgain;
   $('ieQ').addEventListener('paste', () => setTimeout(() => { $('ieQ').blur(); speak(); }, 0));
@@ -1009,6 +1071,7 @@ ${pa}`;
     else if (asking) { answerNow = true; stopQ(); }
     else if (prepTimer) { prepStop(); startRec(); }
     else if (qs && qs.idx < qs.segs.length) ask();
+    else if (cueOn()) askCue();
     else startRec();
   }
   $('rec').addEventListener('click', mainAction);
@@ -1098,7 +1161,7 @@ ${pa}`;
     else if (codeTexts) el.textContent = `질문 글 ${codeTexts.length}개를 받았습니다. 질문 음성 파일을 불러오면 연결됩니다.`;
     else el.textContent = '';
   }
-  let qs = null, pendingQ = null, recQ = null, qSrc = null, asking = false, answerNow = false, lastAsked = null;
+  let cue = null, qs = null, pendingQ = null, recQ = null, qSrc = null, asking = false, answerNow = false, lastAsked = null;
   const GAP = 1.2;   // 이 시간(초) 넘게 조용하면 다음 질문으로 봅니다.
   function splitQ(buf) {
     const d = buf.getChannelData(0), sr = buf.sampleRate, hop = Math.round(sr * 0.02), n = Math.floor(d.length / hop);
@@ -1156,7 +1219,7 @@ ${pa}`;
   function recLabel() {
     if (recording) { $('rec').textContent = '■ 녹음 멈춤 (R)'; return; }
     const b = $('rec'); b.classList.remove('ask');
-    b.textContent = qs && qs.idx < qs.segs.length ? `▶ 질문 ${qs.idx + 1} 듣고 답하기 (R)` : '● 녹음 시작 (R)';
+    b.textContent = qs && qs.idx < qs.segs.length ? `▶ 질문 ${qs.idx + 1} 듣고 답하기 (R)` : cueOn() ? '▶ 질문 듣고 답하기 (R)' : '● 녹음 시작 (R)';
   }
   function stopQ() { stopSay(); if (qSrc) { const s = qSrc; qSrc = null; try { s.stop(); } catch (e) {} } }
   function playQ(i) {
@@ -1219,26 +1282,28 @@ ${pa}`;
   // 앱이 열려 있으면 새 창 대신 그 앱 창이 문장을 받음. 앱 창이 새로 고쳐지지 않으므로 녹음 목록도 남음
   const isApp = matchMedia('(display-mode: standalone)').matches;
   const sayCh = 'BroadcastChannel' in window ? new BroadcastChannel('rec-say') : null;
-  function putSay(text) {
-    $('ieQ').value = text;
+  function putSay(text, ask) {
+    $('ieQ').value = ask || text; setCue(ask ? { q: ask, ko: text } : null);
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // R 단축키를 바로 쓸 수 있게
-    if (!recording) setState(qs ? '문장이 들어왔지만 질문 세트가 열려 있습니다. 세트 닫기를 누른 뒤 녹음하세요.' : '퀴즈 문장이 들어왔습니다. R을 눌러 영어로 말하세요.');
+    if (!recording) setState(qs ? '문장이 들어왔지만 질문 세트가 열려 있습니다. 세트 닫기를 누른 뒤 녹음하세요.' : ask ? '퀴즈 질문이 들어왔습니다. R을 누르면 질문을 듣고, 끝나는 순간 녹음이 시작됩니다.' : '퀴즈 문장이 들어왔습니다. R을 눌러 영어로 말하세요.');
+    if (ask) setTimeout(autoCue, 500);   // 앱 창이 따로 있으면 이 탭은 그 전에 넘겨주고 닫힘
   }
   function takeSay(url) {
-    let text = '';
-    try { const h = new URL(url, location.href).hash; if (h.startsWith('#say=')) text = decodeURIComponent(h.slice(5)).replace(/\s+/g, ' ').trim().slice(0, 300); } catch (e) {}
+    let text = '', ask = '';
+    const clean = (x) => decodeURIComponent(x || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    try { const h = new URL(url, location.href).hash; if (h.startsWith('#say=')) { const [a, b] = h.slice(5).split('&ask='); text = clean(a); ask = clean(b); } } catch (e) {}
     if (!text) return;
-    putSay(text);
+    putSay(text, ask);
     if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-    if (sayCh) sayCh.postMessage({ say: text, app: isApp });
+    if (sayCh) sayCh.postMessage({ say: text, ask, app: isApp });
   }
   // 녹음기는 하나만 남김: 앱 창이 있으면 앱이 문장을 받고 새 탭이 닫힘. 앱 창이 없으면 새 탭이 남고 예전 탭이 닫힘(녹음 중이거나 질문 세트가 열린 창은 닫지 않음)
   if (sayCh) sayCh.onmessage = (e) => {
     const d = e.data || {};
     if (typeof d.say === 'string') {
-      if (isApp && !d.app) { putSay(d.say.slice(0, 300)); sayCh.postMessage({ got: true }); }
+      if (isApp && !d.app) { putSay(d.say.slice(0, 300), typeof d.ask === 'string' ? d.ask.slice(0, 300) : ''); sayCh.postMessage({ got: true }); }
       else if (!recording && !asking && !qs) { setState('새로 연 녹음기로 옮겼습니다. 이 창은 닫아도 됩니다.'); window.close(); }
-    } else if (d.got && !isApp && !recording && !asking && !qs) { $('ieQ').value = ''; setState('열려 있는 발음 녹음기 앱에 문장을 넣었습니다. 앱 창에서 R을 누르세요. 이 탭은 닫아도 됩니다.'); window.close(); }
+    } else if (d.got && !isApp && !recording && !asking && !qs) { $('ieQ').value = ''; setCue(null); setState('열려 있는 발음 녹음기 앱에 문장을 넣었습니다. 앱 창에서 R을 누르세요. 이 탭은 닫아도 됩니다.'); window.close(); }
   };
   takeSay(location.href);
   window.addEventListener('hashchange', () => takeSay(location.href));
