@@ -142,8 +142,37 @@ body.study-mode .tools{flex:1;overflow:auto}body.study-mode .tools .in{max-heigh
 .acts{float:right;display:flex;gap:8px;margin:0 0 6px 10px}.fr{clear:both}
 #tips{width:min(960px,calc(100% - 32px))}.tipg{columns:2 340px;column-gap:16px;padding-top:12px}.tipg section{break-inside:avoid;margin-bottom:12px;padding:11px 15px;border:1px solid #63404d;border-radius:14px;background:#311a24;font-size:15px;line-height:1.6}
 .dlg-body .tipg h3{margin:0 0 4px;font-size:13px;color:var(--accent)}.tipg b{color:var(--good);font-weight:660}.tipg s{color:var(--bad);font-weight:640}.tp{display:flex;gap:12px}.tp>*{flex:1 1 0}
+/* 카드 복습 화면은 스피킹 복습 퀴즈와 같은 남색 디자인. 새 연습 화면은 위의 와인색을 그대로 씀 */
+.deckbar{flex:none;display:none}
+body.card-mode{--bg:#070b17;--panel:#0e1529;--raised:#17223f;--field:#0a1122;--line:#293a60;--edge:#2f4270;--ink:#eef3ff;--mute:#9aabcf;--accent:#5cb6ff;--hi:#d5e8ff;--on:#04122e;--good:#8fd0ff;--mid:#f4d29e;--bad:#ff8478;background:radial-gradient(ellipse at 24% 0%,#10214a 0%,#070b17 56%) fixed var(--bg)}
+.card-mode h1{letter-spacing:-.045em}.card-mode .top svg{filter:drop-shadow(0 0 6px #3d9bffb3)}
+.card-mode :is(button.s,label.s){border-radius:8px;background:#14203c;color:#d3def6}.card-mode button.s:hover:not(:disabled){background:#1b2b50;border-color:#4a6db0}
+.card-mode button.s.primary,.card-mode button.s.primary:hover,.card-mode .rec{background:linear-gradient(100deg,#7cc8ff,#3f8dff);color:var(--on);border-color:#7cc8ff;box-shadow:0 0 18px -5px #3d9bff}
+.card-mode .rec{border-radius:9px;min-height:50px;font-size:16px}.card-mode .rec.on{background:#c9444c;color:#fff;box-shadow:none}.card-mode .rec.ask{background:#143766;color:#a6d8ff;box-shadow:none}
+.card-mode .modes{border-radius:9px;background:#0a1122;border:1px solid #22315a;padding:2px}.card-mode .modes button{border-radius:7px}.card-mode .modes button[aria-selected=true]{background:linear-gradient(90deg,#17386f,#11264e);color:#a9dbff}
+.card-mode .toggle input{background:radial-gradient(circle at 9px 50%,#fff 6px,transparent 7px),#33456f}.card-mode .toggle input:checked{background:radial-gradient(circle at 23px 50%,#fff 6px,transparent 7px),#3f8dff}
+.card-mode .link::before{background:#51628c}.card-mode .link.on{color:#8fdcae}.card-mode .link.on::before{background:#8fdcae}
+.card-mode .deckbar{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:12px;margin-bottom:10px}
+.card-mode .decks{display:flex;gap:5px;flex-wrap:nowrap}.card-mode .decks button{min-height:42px;padding:4px 16px;font-size:14px;gap:10px;background:transparent;border-color:transparent;color:#c0cde9}
+.card-mode .decks button[aria-pressed=true]{background:linear-gradient(90deg,#17386f,#11264e);border-color:#3b78cf;color:#a9dbff;box-shadow:inset 3px 0 var(--accent),0 0 18px -4px #3d9bff80}.card-mode .decks b{color:inherit}
+.stats{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden}
+.stats span{display:flex;align-items:center;gap:8px;padding:2px 14px;font-size:13px;color:#b9c7e6;border-left:1px solid #233359}.stats span:first-of-type{border-left:0}.stats small{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats b{margin-left:auto;font-size:22px;line-height:1.1;font-weight:700;color:var(--ink)}.stats span:last-of-type{background:#122a55}.stats span:last-of-type b{color:#8fd0ff;text-shadow:0 0 14px #3d9bffcc}
+.stats i{position:absolute;inset:0 auto auto 0;height:2px;width:0;background:var(--accent);box-shadow:0 0 9px var(--accent);transition:width .3s}
+#undoBtn{min-height:42px}
+.card-mode .grid{gap:0;border:1px solid #35528c;border-radius:15px;background:radial-gradient(ellipse at 28% 6%,#16305f,#0f1930 62%);box-shadow:0 0 34px -14px #3d9bff99,inset 0 1px #a9d7ff14;overflow:hidden}
+.card-mode .col{gap:0}.card-mode .card{border:0;border-radius:0;background:none}.card-mode .col+.col{border-left:1px solid #2b3f6b;background:#0c1529a8}
+.card-mode .recbox{border-top:1px solid #2b3f6b;background:#0c152980}
+.card-mode .tags span{border-radius:6px;background:#143766;color:#a6d8ff}.card-mode .cueKo{font-size:clamp(23px,2.1vw,34px);font-weight:600}
+.card-mode .wave{border-radius:9px;background:#0a1122}.card-mode .w.now{background:#1f4aa8}
+.card-mode .box{border-color:#2f4270;border-radius:9px;background:#17223f}.card-mode .box.mod{border-color:#3a68ad;background:#13284d}.card-mode .box.exp{border-color:#4a4580;background:#1b1c3a}.card-mode .modrow>div{color:#8fd0ff}.card-mode .why{color:#e2eafb}
+.card-mode #ansBox{border-radius:9px;border-color:#3a5285}
+.card-mode .rates button{border-radius:8px}.card-mode .rates button:nth-child(1){background:#372330;color:#ffb4ad;border-color:#7a4a58}.card-mode .rates button:nth-child(2){background:#38301f;color:#f4d29e;border-color:#705a3b}.card-mode .rates button:nth-child(3){background:#12356b;color:#a6d8ff;border-color:#3f7fd6}.card-mode .rates button:nth-child(4){background:#2a2756;color:#cfc6ff;border-color:#5f58a8}
+.card-mode .rates small{color:inherit;opacity:.85}.card-mode .rates button.best{border-color:currentColor;box-shadow:0 0 0 1px currentColor,0 0 20px -5px currentColor}.card-mode .rates button:hover:not(:disabled){filter:brightness(1.18)}
+.card-mode dialog,.card-mode .dlg-head{background:#0e1529}.card-mode dialog{border-radius:14px}.card-mode dialog::backdrop{background:#03060fc0}.card-mode .tipg section{border-color:#4a4580;border-radius:9px;background:#1b1c3a}.card-mode .tipg h3{color:#c3b9ff}.card-mode #tip{border-radius:9px;background:#1a2748}
+@media(max-width:1000px){.card-mode .deckbar{grid-template-columns:minmax(0,1fr) auto}.stats{grid-column:1/-1;grid-row:2;min-height:36px}.stats small{display:none}.card-mode .grid{border-radius:12px}.card-mode .col+.col{border-left:0;border-top:1px solid #2b3f6b}.card-mode .cueKo{font-size:21px}}
 /* 아래 단축키 줄·설명 풍선·창 */
-.keysbar{flex:none;display:flex;flex-wrap:wrap;gap:0 16px;padding:7px 0 8px;font-size:12px;color:var(--mute);height:32px;overflow:hidden}.keysbar kbd{margin-right:4px}body.card-mode .kS,body.study-mode .kC{display:none}
+.keysbar{flex:none;display:flex;flex-wrap:wrap;gap:0 16px;padding:7px 0 8px;font-size:12px;color:var(--mute);height:32px;overflow:hidden}.keysbar kbd{margin-right:4px}body.card-mode .kS,body.study-mode .kC,body.card-mode .toggle kbd{display:none}
 #tip{position:fixed;z-index:99;width:max-content;max-width:330px;padding:11px 14px;border:1px solid var(--edge);border-radius:14px;background:#3a202c;box-shadow:0 14px 34px #0009;font-size:13px;line-height:1.55;pointer-events:none;opacity:0;transition:opacity .12s}
 #tip.on{opacity:1}#tip b{display:block;color:var(--hi);font-size:13.5px;margin-bottom:2px}#tip em{display:block;font-style:normal;margin-top:5px;color:var(--mid)}
 dialog{width:min(760px,calc(100% - 32px));max-height:calc(100dvh - 40px);padding:0;border:1px solid var(--edge);border-radius:22px;background:#24131b;color:var(--ink)}dialog::backdrop{background:#0b0407b8}
@@ -176,10 +205,12 @@ dialog{width:min(760px,calc(100% - 32px));max-height:calc(100dvh - 40px);padding
   </header>
   <div id="inst" style="display:none"><button class="s" id="instBtn">앱으로 설치</button> <span class="hint">이 창(미리보기)에서는 마이크를 쓸 수 없어서, 앱으로 설치한 뒤 써야 합니다.</span></div>
 
+  <div class="deckbar"><div class="decks" id="decks"><button class="s" id="dSay" aria-pressed="false">말하기 카드 <b></b></button><button class="s" id="dFix" aria-pressed="false">오답 카드 <b></b></button></div>
+    <div class="stats" id="stats" aria-label="오늘 진행"><i id="stBar"></i><span>오늘 총 카드 <b>0</b></span><span>끝낸 카드 <b>0</b></span><span>남은 카드 <small id="stMore"></small><b>0</b></span></div>
+    <button class="s" id="undoBtn" disabled>방금 판정 되돌리기 (Z)</button></div>
   <main class="grid">
     <div class="col">
       <section class="card stage" aria-label="말할 문제">
-        <div class="decks" id="decks" hidden><button class="s" id="dSay" aria-pressed="false">말하기 카드 <b></b></button><button class="s" id="dFix" aria-pressed="false">오답 카드 <b></b></button></div>
         <div class="tags" id="stT"></div>
         <div id="stQ"></div>
         <div class="cueKo" id="cueKo" hidden></div>
@@ -258,7 +289,7 @@ dialog{width:min(760px,calc(100% - 32px));max-height:calc(100dvh - 40px);padding
       </section>
     </div>
   </main>
-  <footer class="keysbar"><span><kbd>R</kbd>듣고 녹음·멈춤</span><span class="kC"><kbd>Enter</kbd>채점</span><span class="kC"><kbd>1–4</kbd>판정</span><span class="kC"><kbd>L</kbd>모범 문장 듣기</span><span class="kC"><kbd>K</kbd>고친 문장 듣기</span><span class="kC"><kbd>M</kbd>학습 팁</span><span class="kC"><kbd>A</kbd>정답</span><span class="kC"><kbd>H</kbd>힌트</span><span class="kS"><kbd>S</kbd>1분 준비</span><span class="kS"><kbd>A</kbd>세트 전체 복사</span><span class="kS"><kbd>I</kbd>기록 복사</span><span><kbd>Space</kbd>내 녹음</span><span><kbd>← →</kbd>1초 이동</span><span><kbd>V</kbd>다른 목소리</span><span><kbd>Q</kbd>다시 듣기</span><span><kbd>N</kbd>카드 복습·새 연습</span><span><kbd>?</kbd>사용법</span></footer>
+  <footer class="keysbar"><span><kbd>R</kbd>듣고 녹음·멈춤</span><span class="kC"><kbd>Enter</kbd>채점</span><span class="kC"><kbd>1–4</kbd>판정</span><span class="kC"><kbd>L</kbd>모범 문장 듣기</span><span class="kC"><kbd>K</kbd>고친 문장 듣기</span><span class="kC"><kbd>M</kbd>학습 팁</span><span class="kC"><kbd>Z</kbd>판정 되돌리기</span><span class="kC"><kbd>A</kbd>정답</span><span class="kC"><kbd>H</kbd>힌트</span><span class="kS"><kbd>S</kbd>1분 준비</span><span class="kS"><kbd>A</kbd>세트 전체 복사</span><span class="kS"><kbd>I</kbd>기록 복사</span><span><kbd>Space</kbd>내 녹음</span><span><kbd>← →</kbd>1초 이동</span><span><kbd>V</kbd>다른 목소리</span><span><kbd>Q</kbd>다시 듣기</span><span><kbd>N</kbd>카드 복습·새 연습</span><span><kbd>?</kbd>사용법</span></footer>
 </div>
 <div id="tip" role="tooltip"></div>
 
@@ -294,7 +325,7 @@ dialog{width:min(760px,calc(100% - 32px));max-height:calc(100dvh - 40px);padding
 
     <h3>단축키</h3>
     <div class="keys">
-      카드 복습　<kbd>Enter</kbd> 채점　<kbd>1</kbd>~<kbd>4</kbd> 판정　<kbd>L</kbd> 모범 문장 듣기　<kbd>K</kbd> 고친 문장 듣기　<kbd>M</kbd> 학습 팁　<kbd>A</kbd> 정답　<kbd>H</kbd> 힌트　<kbd>G</kbd> 퀴즈 화면으로　<kbd>N</kbd> 카드 복습·새 연습 바꾸기<br>
+      카드 복습　<kbd>Enter</kbd> 채점　<kbd>1</kbd>~<kbd>4</kbd> 판정　<kbd>L</kbd> 모범 문장 듣기　<kbd>K</kbd> 고친 문장 듣기　<kbd>M</kbd> 학습 팁　<kbd>Z</kbd> 방금 판정 되돌리기　<kbd>A</kbd> 정답　<kbd>H</kbd> 힌트　<kbd>G</kbd> 퀴즈 화면으로　<kbd>N</kbd> 카드 복습·새 연습 바꾸기<br>
       녹음 후 자동 실행 켜기·끄기　<kbd>1</kbd> 받아 적기　<kbd>2</kbd> 발음 평가　<kbd>3</kbd> 내 녹음 바로 듣기　<kbd>4</kbd> 문장 자동 복사<br>
       <kbd>R</kbd> 녹음 시작·멈춤 (질문 세트나 퀴즈 질문이 있으면 질문 듣고 바로 녹음) &nbsp; <kbd>Q</kbd> 질문 다시 듣기<br>
       <kbd>V</kbd> 적은 문장을 다른 목소리로 듣기 &nbsp; <kbd>Q</kbd> 같은 목소리로 다시 (질문 세트가 없을 때)<br>
@@ -475,7 +506,7 @@ dialog{width:min(760px,calc(100% - 32px));max-height:calc(100dvh - 40px);padding
     const pos = posNow(), px = it.len ? pos / it.len * W : 0, mid = H / 2;
     for (let k = 0; k < n; k++) {
       const x = k * W / n, h = Math.max(1, peaks[k] * (H / 2 - 6));
-      g.fillStyle = x < px ? '#f3a9b8' : '#5f3d4a';
+      g.fillStyle = mode === 'card' ? (x < px ? '#5cb6ff' : '#3a5285') : x < px ? '#f3a9b8' : '#5f3d4a';
       g.fillRect(x, mid - h, Math.max(1, W / n - 1), h * 2);
     }
     if (playing || lastPos > 0) { g.fillStyle = '#ffe2ad'; g.fillRect(Math.min(W - 2, px), 0, 2, H); }
@@ -1095,7 +1126,7 @@ ${pa}`;
       const digit = /^(?:Digit|Numpad)([1234])$/.exec(e.code);
       if (digit && e.key === digit[1]) {
         e.preventDefault();
-        if (lkLive() && task.state === 'open') { if (!e.repeat) lkRate(Number(digit[1])); return; }
+        if (lkLive()) { if (!e.repeat) lkRate(Number(digit[1])); return; }   // 카드 복습에서는 1~4가 판정 전용
         if (!e.repeat) $(['autoTr','autoPa','auto','autoCp'][Number(digit[1])-1]).click();
         return;
       }
@@ -1110,6 +1141,7 @@ ${pa}`;
     else if (e.code === 'KeyI' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) ielts(curIdx); }
     else if (e.code === 'KeyA' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!recording) { if (qs) ieltsAll(); else if (lkLive() && task.state === 'ask') lkSend({ t: 'show', id: task.id }); } }
     else if (e.code === 'KeyH' && !e.ctrlKey && !e.altKey && !e.metaKey) { if (lkLive() && task.state === 'ask') lkSend({ t: 'hint', id: task.id }); }
+    else if (e.code === 'KeyZ' && !e.ctrlKey && !e.altKey && !e.metaKey && mode === 'card') { e.preventDefault(); if (!e.repeat) undo(); }
     else if (/^Key[LKMN]$/.test(e.code) && !e.ctrlKey && !e.altKey && !e.metaKey) {
       const o = lkLive() && task.state === 'open';
       if (e.code === 'KeyN') setMode(mode === 'card' ? 'study' : 'card'); else if (e.code === 'KeyM') tipsOpen(); else if (o && e.code === 'KeyL') hear(task.en); else if (o && e.code === 'KeyK' && task.fb && task.fb.errors.length) hear(task.fb.final);
@@ -1304,12 +1336,13 @@ ${pa}`;
   // ---------- 스피킹 복습 퀴즈 연결 ----------
   // 크롬 확장 프로그램 '녹음기·퀴즈 연결'이 두 화면 사이에서 신호를 전달함. 없으면 예전처럼 링크와 Ctrl+V로 씀
   // 퀴즈가 보내는 task: kind(say|fix) id state(intro|ask|busy|open|done|none) 와 문제·채점 내용. 판정과 기록은 모두 퀴즈가 함
-  let lkOn = false, task = null, sent = '', lkNext = false, mode = 'card', qsKeep = null, heard = '';   // heard: 채점 뒤 마지막으로 들은 문장(V·Q의 대상)
+  let lkOn = false, task = null, sent = '', lkNext = false, mode = 'card', undone = false, qsKeep = null, heard = '';   // heard: 채점 뒤 마지막으로 들은 문장(V·Q의 대상)
   try { if (localStorage.getItem('rec_mode') === 'study') mode = 'study'; } catch (e) {}
   function setMode(m, quiet) {
     if (recording || asking) { if (!quiet) setState('녹음이나 질문 재생을 멈춘 뒤 바꿔 주세요.'); return false; }
     const same = mode === m; mode = m; try { localStorage.setItem('rec_mode', m); } catch (e) {}
     document.body.classList.toggle('card-mode', m === 'card'); document.body.classList.toggle('study-mode', m !== 'card');
+    document.querySelector('meta[name=theme-color]').content = m === 'card' ? '#0a1020' : '#22121a';
     $('mCard').setAttribute('aria-selected', m === 'card'); $('mStudy').setAttribute('aria-selected', m !== 'card');
     if (same) return true;
     stopSay(); stopPlay(); heard = ''; if (prepTimer) prepStop();
@@ -1325,7 +1358,8 @@ ${pa}`;
   function renderStage() {
     const t = lkLive() ? task : null, T = $('stT'); T.textContent = ''; $('stQ').textContent = '';
     const tag = (x) => x && T.append(elx('span', '', x));
-    $('decks').hidden = !t || (t.state !== 'ask' && t.state !== 'none' && t.state !== 'done');
+    $('dSay').disabled = $('dFix').disabled = !t; $('undoBtn').disabled = !t || !t.undo || !!t.saving;
+    { const v = (t && t.st) || [0, 0, 0], B = $('stats').querySelectorAll('b'); [0, 1, 2].forEach((k) => { B[k].textContent = v[k]; }); $('stBar').style.width = (Number(v[0]) ? v[1] / v[0] * 100 : 0) + '%'; $('stMore').textContent = v.length > 3 ? `새 카드 ${v[3]} · 다시 ${v[4]} · 복습 ${v[5]}` : ''; }
     if (t) [['dSay', 'say'], ['dFix', 'fix']].forEach(([id, k]) => { $(id).setAttribute('aria-pressed', String(t.kind === k)); $(id).lastElementChild.textContent = (t.n && t.n[k]) || ''; });
     if (!t) {
       $('stQ').textContent = cue ? cue.q : '';
@@ -1348,6 +1382,7 @@ ${pa}`;
       { showTab('paneGr'); if (!recording) setState(t.write ? '고친 문장을 오른쪽 칸에 쓰고 Enter를 누르세요.' : t.q ? 'R을 누르면 질문을 듣고 바로 녹음합니다.' : 'R을 눌러 영어로 말하세요.'); if (t.kind === 'say' && t.q && (start || lkNext)) autoCue(); }
       lkNext = false;
     } else if (['none', 'done', 'intro'].includes(t.state) && fresh) { if (t.state === 'done') lkNext = false; setCue(null); $('ieQ').value = ''; showTab('paneGr'); if (!recording) setState(t.state === 'intro' ? 'Enter를 누르면 연습을 시작합니다.' : ''); }
+    if (undone && fresh) { undone = false; if (!recording) setState('방금 판정을 되돌렸습니다. 이 문장을 다시 말하고 판정하세요.'); }
     renderStage(); renderGrade(); $('vAgain').disabled = !cue && !saidVoice;
     if (t.write && t.state === 'ask' && $('ansBox')) $('ansBox').focus();
   }
@@ -1436,6 +1471,12 @@ ${pa}`;
     } catch (e) { if (run === sayRun) setState((e && e.msg) || '음성을 만들지 못했습니다. 인터넷 연결을 확인해 주세요.'); }
   }
   $('mCard').onclick = () => setMode('card'); $('mStudy').onclick = () => setMode('study');
+  function undo() {
+    if (!lkLive()) return; if (recording || asking) { setState('녹음이나 질문 재생을 멈춘 뒤 되돌려 주세요.'); return; }
+    if (!task.undo) { setState('되돌릴 판정이 없습니다. 방금 누른 판정 하나만 되돌릴 수 있습니다.'); return; }
+    lkNext = false; stopSay(); stopPlay(); lkSend({ t: 'undo' }); undone = true;
+  }
+  $('undoBtn').onclick = undo;
   $('dSay').onclick = () => deck('say'); $('dFix').onclick = () => deck('fix');
   window.addEventListener('message', (e) => {
     const m = e.data; if (e.source !== window || e.origin !== location.origin || !m || m.__rq !== 1 || m.to !== 'rec') return;
@@ -1455,6 +1496,7 @@ ${pa}`;
     autoCp: ['문장 자동 복사', '받아 적은 문장을 클립보드에 넣습니다.', '퀴즈와 연결하지 않고 Ctrl+V로 붙여 넣을 때'],
     ieQ: ['문장 듣기', '영어 문장을 붙여 넣으면 원어민 목소리로 읽어 줍니다. 여기 적힌 글은 기록 복사에 질문으로 들어갑니다.', '오늘의 청크에서 고친 문장을 듣고 따라 할 때'],
     vBtn: ['다른 목소리', '같은 문장을 다른 사람 목소리로 새로 만듭니다. 크레딧을 씁니다.', '목소리가 이상하거나 다른 억양으로 듣고 싶을 때'],
+    undoBtn: ['방금 판정 되돌리기', '바로 전에 누른 판정 하나를 취소하고, 그 문장을 다시 보여 줍니다.', '1~4를 잘못 눌렀을 때'],
     mCard: ['카드 복습', '스피킹 복습 퀴즈의 말하기 카드와 오답 카드를 이 화면에서 풀고 채점받습니다. 퀴즈 탭은 열어 두기만 하면 됩니다.', "루틴의 '말하기 카드·오답 카드'"],
     mStudy: ['새 연습', '문장을 듣고 따라 하기, 질문 세트, Part 2 타이머가 있습니다. 카드에 없는 새 내용을 연습합니다.', "루틴의 '스피킹'과 '오늘의 청크'"],
     vAgain: ['다시 듣기', '방금 들은 목소리로 한 번 더 듣습니다. 크레딧이 들지 않습니다.', '한 번에 못 알아들었을 때'],
