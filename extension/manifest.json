@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "녹음기·퀴즈 연결",
+  "version": "1.0",
+  "description": "발음 녹음기에서 말한 문장을 스피킹 복습 퀴즈로 바로 보내고, 채점 결과를 녹음기에 보여 줍니다.",
+  "icons": { "128": "icon.png" },
+  "permissions": ["storage"],
+  "background": { "service_worker": "bg.js" },
+  "content_scripts": [
+    { "matches": ["https://claude.ai/*"], "js": ["quiz.js"], "run_at": "document_start" },
+    { "matches": ["https://zekke47-lab.github.io/pronunciation-recorder/*"], "js": ["rec.js"], "run_at": "document_start" }
+  ]
+}
