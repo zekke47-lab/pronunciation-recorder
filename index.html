@@ -49,6 +49,7 @@ button.icon{padding:4px 10px}
 #stQ{font-size:clamp(17px,1.35vw,23px);line-height:1.42;font-weight:500;color:var(--hi)}
 .cueKo{font-size:clamp(20px,1.85vw,31px);line-height:1.4;font-weight:680;letter-spacing:-.025em;text-wrap:balance}
 .cueKo small{display:block;font-size:12px;font-weight:500;letter-spacing:0;color:var(--mute)}
+#cueKo.free{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:baseline;text-align:left;font-size:clamp(19px,1.6vw,26px);word-break:keep-all}#cueKo.free[hidden]{display:none}#cueKo.free small{white-space:nowrap;font-size:13px}
 #stG{color:var(--mute);font-size:13.5px;max-width:560px;white-space:pre-line}
 #stQ:empty,#stG:empty{display:none}
 .say{flex:none}
@@ -1025,7 +1026,8 @@ ${pa}`;
     throw { msg: '쓸 수 있는 목소리를 찾지 못했습니다.' };
   }
   function setCue(c) {
-    cue = c; $('cueKo').hidden = !c || !c.ko; $('cueKo').textContent = '';
+    cue = c; $('cueKo').hidden = !c || !(c.ko || c.aim); $('cueKo').textContent = ''; $('cueKo').classList.toggle('free', !!(c && c.aim));
+    if (c && c.aim) [['이번에 쓸 표현', c.aim], ['말할 흐름', c.kw]].forEach(([a, b]) => { const h = document.createElement('small'), d = document.createElement('div'); h.textContent = a; d.textContent = b; $('cueKo').append(h, d); });   // 2단계 카드: 한국어 문장 대신 표현과 흐름만
     if (c && c.ko) { const h = document.createElement('small'); h.textContent = task && task.write && mode === 'card' ? '하려던 말' : '영어로 말할 문장'; $('cueKo').append(h, c.ko); }
     if (!recording && !asking) recLabel();
     $('qOnly').hidden = !c || !c.q || mode !== 'card';
@@ -1407,7 +1409,7 @@ ${pa}`;
       return;
     }
     if (t.state === 'none' || t.state === 'done') { $('stG').textContent = t.msg || '복습할 카드를 고르세요.'; return; }
-    tag(t.kind === 'fix' ? (t.write ? '라이팅 오답' : '스피킹 오답') : t.part ? 'Part ' + t.part : '말하기 카드'); tag(t.kind2); tag(t.pos && '이번 묶음 ' + t.pos); tag(t.left && '남은 카드 ' + t.left); tag(t.own && '내 문장');
+    tag(t.kind === 'fix' ? (t.write ? '라이팅 오답' : '스피킹 오답') : t.part ? 'Part ' + t.part : '말하기 카드'); tag(t.kind2); tag(t.free && '2단계'); tag(t.pos && '이번 묶음 ' + t.pos); tag(t.left && '남은 카드 ' + t.left); tag(t.own && '내 문장');
     $('stQ').textContent = t.state === 'intro' ? t.word : t.kind === 'fix' ? t.wrong : t.q || '';
     $('stG').textContent = t.state === 'intro' ? t.mean + (t.ex ? '\n\n예문: ' + t.ex : '') + '\n\nEnter를 누르면 연습을 시작합니다.' : t.state === 'open' ? ''
       : t.kind === 'fix' ? '틀린 곳을 찾아 고친 문장 전체를 ' + (t.write ? '오른쪽 칸에 쓰세요.' : '말하세요.') + (t.hint ? '\n힌트: ' + t.hint : '') : (t.guide || '') + (t.hint ? '\n청크: ' + t.hint : '');
@@ -1415,10 +1417,10 @@ ${pa}`;
   function setTask(t, start) {
     if (start) setMode('card', true);
     const old = task, fresh = !old || old.id !== t.id; task = t; if (mode !== 'card') return;
-    if (t.state === 'ask' && old && old.state === 'busy') { sent = ''; if (t.msg) setState(t.msg); }   // 채점 실패: 다시 보낼 수 있게
+    if (t.state === 'ask' && old && old.state === 'busy') { sent = ''; if (t.again && !old.again) { lkAns = ''; if ($('ansBox')) $('ansBox').value = ''; } if (t.msg) setState(t.msg + (t.again && !old.again ? ' (R로 다시 녹음)' : '')); }   // 채점 실패: 다시 보낼 수 있게
     if (fresh) { sent = heard = ''; if ($('tips').open) $('tips').close(); stopSay(); if (!recording && !asking) stopPlay(); }
     if (t.state === 'ask' && (fresh || (old && old.state === 'intro'))) {
-      setCue({ q: t.kind === 'say' ? t.q : '', ko: t.ko || '' }); $('ieQ').value = t.kind === 'say' ? t.q || t.ko : ''; lkAns = '';
+      setCue({ q: t.kind === 'say' ? t.q : '', ko: t.ko || '', ...(t.free ? { aim: t.aim, kw: t.kw } : {}) }); $('ieQ').value = t.kind === 'say' ? t.q || t.ko : ''; lkAns = '';
       { showTab('paneGr'); if (!recording) setState(t.write ? '고친 문장을 오른쪽 칸에 쓰고 Enter를 누르세요.' : t.q ? 'R을 누르면 질문을 듣고 바로 녹음합니다.' : 'R을 눌러 영어로 말하세요.'); if (t.kind === 'say' && t.q && start) autoCue(); }   // 저절로 읽는 것은 퀴즈에서 R을 눌러 넘어온 때뿐. 판정·카드 전환 뒤에는 R을 기다림 (2026-12-24 사용자 요청)
     } else if (['none', 'done', 'intro'].includes(t.state) && fresh) { setCue(null); $('ieQ').value = ''; showTab('paneGr'); if (!recording) setState(t.state === 'intro' ? 'Enter를 누르면 연습을 시작합니다.' : ''); }
     if (undone && fresh) { undone = false; if (!recording) setState('방금 판정을 되돌렸습니다. 이 문장을 다시 말하고 판정하세요.'); }
@@ -1452,7 +1454,7 @@ ${pa}`;
       a.oninput = () => { lkAns = a.value; };
       a.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); lkGo(); } else if (e.key === 'Escape') a.blur(); };
       const r = elx('div', 'row'), b = (x, f, c) => { const k = elx('button', 's' + (c || ''), x); k.onclick = f; r.append(k); return k; };
-      b(lkWait() && !lkAns ? '받아 적기 (Enter)' : '채점 받기 (Enter)', lkGo, ' primary'); if (t.state === 'ask') { b('정답만 보기 (A)', () => lkSend({ t: 'show', id: t.id })); if (!t.hint) b('힌트 (H)', () => lkSend({ t: 'hint', id: t.id })); }
+      b(lkWait() && !lkAns ? '받아 적기 (Enter)' : '채점 받기 (Enter)', lkGo, ' primary'); if (t.state === 'ask') { b('정답만 보기 (A)', () => lkSend({ t: 'show', id: t.id })); if (t.free ? t.more : !t.hint) b(t.free && t.hint ? '원래 문장 보기 (H)' : '힌트 (H)', () => lkSend({ t: 'hint', id: t.id })); }
       P.append(a, r); if (t.msg) P.append(elx('p', 'hint', t.msg));
       if (!open) return;
     }
@@ -1474,7 +1476,7 @@ ${pa}`;
       } else if (f.praise.length) { gA.append(elx('div', 'lab sec', '👍 잘한 점')); const d = elx('div', 'box'); whys(d, f.praise); gA.append(d); }
     }
     gB.append(elx('div', 'lab sec', '📘 모범 문장 (이것만 정답은 아닙니다)'));
-    const mb = elx('div', 'box mod'), mr = elx('div', 'modrow'); mr.append(elx('div', '', t.en), btn('듣기 (L)', () => hear(t.en))); mb.append(mr); if (t.why) mb.append(elx('div', 'cw', t.why)); if (t.reason) mb.append(elx('div', 'rsn', '이유 · ' + t.reason)); gB.append(mb);
+    const mb = elx('div', 'box mod'), mr = elx('div', 'modrow'); mr.append(elx('div', '', t.en), btn('듣기 (L)', () => hear(t.en))); mb.append(mr); if (t.enKo) mb.append(elx('div', 'cw', t.enKo)); if (t.why) mb.append(elx('div', 'cw', t.why)); if (t.reason) mb.append(elx('div', 'rsn', '이유 · ' + t.reason)); gB.append(mb);
     if (f && f.model) { gB.append(elx('div', 'lab', '💡 모범 문장 표현')); const d = elx('div', 'box exp'), p = elx('div', 'pair'); p.append(elx('b', '', f.model.expr), '  ' + (f.model.ko || '')); d.append(p); whys(d, f.model.notes); gB.append(d); }
     const ac = elx('div', 'acts'); if (f && f.errors.length) ac.append(btn('고친 문장 듣기 (K)', () => hear(f.final))); if (t.tips) ac.append(btn('📌 학습 팁 (M)', tipsOpen)); if (ac.childNodes.length) gA.prepend(ac);
     ['다시', '어려움', '알맞음', '쉬움'].forEach((n, k) => { const b = elx('button', t.rec === k + 1 ? 'best' : '', n); b.append(elx('small', '', `${t.labels[k]} · ${k + 1}`)); b.disabled = !!t.saving; b.onclick = () => lkRate(k + 1); R.append(b); });
