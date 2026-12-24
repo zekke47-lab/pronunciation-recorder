@@ -140,6 +140,8 @@ body.study-mode .tools{flex:1;overflow:auto}body.study-mode .tools .in{max-heigh
 .h1,.h2,.h3,.h4,.h5{border-radius:5px;padding:0 4px;color:#fff}.h1{background:#7a5c0c}.h2{background:#22539f}.h3{background:#93275f}.h4{background:#1a6238}.h5{background:#5a2ea6}
 .modrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.modrow>div{flex:1 1 220px;font-size:clamp(17px,1.15vw,20px);font-weight:640;color:var(--hi);line-height:1.45}
 .box .cw{margin-top:7px;padding-top:7px;border-top:1px solid #ffffff14;font-size:13.5px}
+.box .rsn{margin-top:4px;font-size:13.5px;color:var(--mute)}
+.tipg .tn+.tn{margin-top:9px}.tipg .tpr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:baseline;margin:2px 0 0 18px;word-break:keep-all}.tipg .tpr small{font-size:12px;font-weight:700;color:var(--accent)}.tipg .tpr.ex{border-left:2px solid var(--edge);padding-left:10px}.tipg .tpr.ex small{color:var(--mute)}.tipg .tpr.rt{color:var(--mute)}.tipg .tpr.rt small{color:var(--mid)}.tipg .tpr em{font-style:normal;color:var(--mute);margin-left:10px}
 .acts{float:right;display:flex;gap:8px;margin:0 0 6px 10px}.fr{clear:both}
 #tips{width:min(960px,calc(100% - 32px))}.tipg{columns:2 340px;column-gap:16px;padding-top:12px}.tipg section{break-inside:avoid;margin-bottom:12px;padding:11px 15px;border:1px solid #63404d;border-radius:14px;background:#311a24;font-size:15px;line-height:1.6}
 .dlg-body .tipg h3{margin:0 0 4px;font-size:13px;color:var(--accent)}.tipg b{color:var(--good);font-weight:660}.tipg s{color:var(--bad);font-weight:640}.tp{display:flex;gap:12px}.tp>*{flex:1 1 0}
@@ -1442,7 +1444,7 @@ ${pa}`;
       } else if (f.praise.length) { P.append(elx('div', 'lab sec', '👍 잘한 점')); const d = elx('div', 'box'); whys(d, f.praise); P.append(d); }
     }
     P.append(elx('div', 'lab sec', '📘 모범 문장 (이것만 정답은 아닙니다)'));
-    const mb = elx('div', 'box mod'), mr = elx('div', 'modrow'); mr.append(elx('div', '', t.en), btn('듣기 (L)', () => hear(t.en))); mb.append(mr); if (t.why) mb.append(elx('div', 'cw', t.why)); P.append(mb);
+    const mb = elx('div', 'box mod'), mr = elx('div', 'modrow'); mr.append(elx('div', '', t.en), btn('듣기 (L)', () => hear(t.en))); mb.append(mr); if (t.why) mb.append(elx('div', 'cw', t.why)); if (t.reason) mb.append(elx('div', 'rsn', '이유 · ' + t.reason)); P.append(mb);
     if (f && f.model) { P.append(elx('div', 'lab', '💡 모범 문장 표현')); const d = elx('div', 'box exp'), p = elx('div', 'pair'); p.append(elx('b', '', f.model.expr), '  ' + (f.model.ko || '')); d.append(p); whys(d, f.model.notes); P.append(d); }
     const ac = elx('div', 'acts'); if (f && f.errors.length) ac.append(btn('고친 문장 듣기 (K)', () => hear(f.final))); if (t.tips) ac.append(btn('📌 학습 팁 (M)', tipsOpen)); if (ac.childNodes.length) P.prepend(ac);
     ['다시', '어려움', '알맞음', '쉬움'].forEach((n, k) => { const b = elx('button', t.rec === k + 1 ? 'best' : '', n); b.append(elx('small', '', `${t.labels[k]} · ${k + 1}`)); b.disabled = !!t.saving; b.onclick = () => lkRate(k + 1); R.append(b); });
@@ -1460,9 +1462,16 @@ ${pa}`;
     const T = t.tips, mk = (x, n) => { String(x).split(/(\*[^*]+\*|![^!]+!)/).forEach((p) => n.append(/^\*.+\*$/.test(p) ? elx('b', '', p.slice(1, -1)) : /^!.+!$/.test(p) ? elx('s', '', p.slice(1, -1)) : p)); return n; };
     const sec = (h, list, fn) => { if (!list || !list.length) return null; const d = elx('section'); d.append(elx('h3', '', h)); list.forEach((x, k) => d.append(fn(x, k))); box.append(d); return d; };
     const pair = (x) => { const d = elx('div', 'tp'); d.append(elx('b', '', x.en), elx('span', '', x.ko)); return d; }, dot = (x) => elx('div', '', '▸ ' + x);
-    sec('📌 학습 팁', T.notes, (x, k) => mk(`${k + 1}. ${x}`, elx('div')));
-    sec('자주 쓰는 모양', T.chunks, dot); sec('바꿔 써도 되는 말', T.swap, dot); sec('관련 단어', T.words, pair);
-    const p = sec('패러프레이징', T.para, pair); if (p && T.pText) p.append(mk('지문 · ' + T.pText, elx('div')), mk('문제 · ' + T.pQ, elx('div')), elx('div', '', T.pKo));
+    // 메모 한 줄은 글자 그대로이거나 {t, why, how, ex:[{k,en,ko}], root:[{r,m,w}]} (2026-12-24, 퀴즈 카드와 같은 형식)
+    sec('📌 학습 팁', T.notes, (x, k) => {
+      const o = typeof x === 'string' ? { t: x } : x, d = elx('div', 'tn'); d.append(mk(`${k + 1}. ${o.t}`, elx('div')));
+      const row = (lab, s, cls) => { const r = elx('div', 'tpr ' + (cls || '')); r.append(elx('small', '', lab), mk(s, elx('span'))); d.append(r); return r; };
+      if (o.why) row('이유', o.why); if (o.how) row('구분', o.how);
+      (o.ex || []).forEach((e) => { const r = row(e.k || '예문', e.en, 'ex'); if (e.ko) r.lastChild.append(elx('em', '', e.ko)); });
+      (o.root || []).forEach((z) => row('뿌리', `*${z.r}* ${z.m} · ` + z.w.map((w) => `*${w.en}* ${w.from === w.ko ? '' : w.from + ' → '}${w.ko}`).join(' / '), 'rt'));
+      return d;
+    });
+    sec('바꿔 말하기', T.alt || T.words, pair); sec('자주 쓰는 모양', T.chunks, dot); sec('바꿔 써도 되는 말', T.swap, dot);
   }
   function tipsOpen() {
     const d = $('tips'); if (d.open) { d.close(); return; }
